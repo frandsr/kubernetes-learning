@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes Glossary — Reference</title>
+<style>
+  :root{
+    --ink:#1a1f2b; --muted:#5b6472; --line:#e3e7ee; --bg:#fcfcfd;
+    --accent:#2b6cb0; --accent-soft:#ebf3fb; --code:#0b3b66;
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    color:var(--ink); background:var(--bg); margin:0; line-height:1.55;
+  }
+  .wrap{max-width:820px; margin:0 auto; padding:56px 32px 96px}
+  .eyebrow{font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:700}
+  h1{font-size:2rem; margin:.2em 0 .1em; letter-spacing:-.01em}
+  .sub{color:var(--muted); margin:0 0 36px; font-size:1.02rem}
+  .term{border-top:1px solid var(--line); padding:18px 0}
+  .term:first-of-type{border-top:2px solid var(--ink)}
+  .term h3{margin:0 0 4px; font-size:1.06rem}
+  .term h3 .k{color:var(--code); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.95em}
+  .term p{margin:.25em 0 0; color:#33404f}
+  .term .analogy{color:var(--muted); font-style:italic; font-size:.94rem; margin-top:6px}
+  .section{margin-top:40px}
+  .section h2{font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--line); padding-bottom:8px}
+  code{background:var(--accent-soft); color:var(--code); padding:1px 6px; border-radius:5px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.9em}
+  .foot{margin-top:48px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:.86rem}
+  a{color:var(--accent)}
+  @media print{ body{background:#fff} .wrap{padding:0} a{color:var(--ink); text-decoration:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Reference · Living document</div>
+  <h1>Kubernetes Glossary</h1>
+  <p class="sub">The canonical vocabulary for this course. Every lesson uses these exact terms. Source of truth: the <a href="https://kubernetes.io/docs/reference/glossary/">official K8s glossary</a>.</p>
+
+  <div class="section">
+    <h2>The big idea</h2>
+    <div class="term">
+      <h3>Declarative model</h3>
+      <p>You describe the <strong>desired state</strong> ("I want 3 copies of this app"). You do <em>not</em> issue step-by-step commands. Kubernetes figures out how to make reality match.</p>
+      <p class="analogy">Like a thermostat: you set 21°C, you don't manually toggle the heater.</p>
+    </div>
+    <div class="term">
+      <h3>Reconciliation loop</h3>
+      <p>A never-ending loop that compares <strong>desired state</strong> (your YAML) with <strong>actual state</strong> (what's really running) and takes action to close the gap. This is the single most important idea in Kubernetes.</p>
+    </div>
+    <div class="term">
+      <h3>Controller</h3>
+      <p>The thing that runs a reconciliation loop for one kind of object. The Deployment controller, ReplicaSet controller, etc. Each watches its resource and drives actual → desired.</p>
+    </div>
+    <div class="term">
+      <h3>Control plane</h3>
+      <p>The cluster's "brain": the API server (front door), etcd (the database of desired state), scheduler (places Pods on nodes), and controllers. You talk to it via <code>kubectl</code>.</p>
+    </div>
+    <div class="term">
+      <h3>spec vs status</h3>
+      <p>Every object has a <code>spec</code> (what you want — you write this) and a <code>status</code> (what's actually true — the system writes this). Reconciliation is the work of making <code>status</code> match <code>spec</code>.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Core objects (workloads)</h2>
+    <div class="term">
+      <h3><span class="k">Node</span></h3>
+      <p>A worker machine (VM or physical) where containers actually run.</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">Pod</span></h3>
+      <p>The smallest deployable unit. Wraps one (or a few tightly-coupled) containers that share a network address and storage. Pods are disposable — they're created and destroyed constantly.</p>
+      <p class="analogy">One running instance of your app.</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">ReplicaSet</span></h3>
+      <p>Keeps exactly N identical Pods alive. If one dies, it makes another. You rarely create these directly.</p>
+      <p class="analogy">"Always keep 3 of these running."</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">Deployment</span></h3>
+      <p>The object you actually use day-to-day. Manages ReplicaSets for you and handles <strong>rolling updates</strong> and <strong>rollbacks</strong> when you change the app version.</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">Service</span></h3>
+      <p>A stable network endpoint (fixed name + IP) that load-balances traffic to a changing set of Pods. Pods come and go; the Service stays put.</p>
+      <p class="analogy">A phone number that always reaches "whoever's on shift."</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Config, networking & grouping</h2>
+    <div class="term">
+      <h3><span class="k">ConfigMap</span> / <span class="k">Secret</span></h3>
+      <p>Inject configuration (ConfigMap) and credentials (Secret) into Pods as env vars or files, separate from the image.</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">Namespace</span></h3>
+      <p>A logical partition of the cluster for grouping/isolating resources (e.g. <code>staging</code> vs <code>prod</code>).</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">Label</span> / <span class="k">Selector</span></h3>
+      <p>Key/value tags on objects (<code>app: web</code>). Selectors are how everything finds everything — e.g. a Service finds its Pods by matching a label selector. <strong>This is the glue of Kubernetes.</strong></p>
+    </div>
+    <div class="term">
+      <h3><span class="k">Ingress</span></h3>
+      <p>HTTP(S) routing rules that send outside traffic to the right Service based on hostname/path.</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">Volume</span> / <span class="k">PVC</span></h3>
+      <p>Storage that can outlive a Pod. A PersistentVolumeClaim (PVC) is a request for durable disk.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Tools</h2>
+    <div class="term">
+      <h3><span class="k">kubectl</span></h3>
+      <p>The CLI you use to talk to the control plane: read state (<code>get</code>, <code>describe</code>, <code>logs</code>) and declare state (<code>apply</code>).</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">manifest</span></h3>
+      <p>A YAML (or JSON) file describing one or more objects' desired state. <code>kubectl apply -f file.yaml</code> submits it.</p>
+    </div>
+  </div>
+
+  <p class="foot">
+    Glossary v1 · created 2026-06-10 · grounded in the
+    <a href="https://kubernetes.io/docs/reference/glossary/">official Kubernetes glossary</a>.
+    Terms will be added as lessons introduce them. Ask your teacher to clarify any entry.
+  </p>
+</div>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aprendiendo Kubernetes · Mis lecciones</title>
+<style>
+  :root{
+    --ink:#16202e; --muted:#5b6472; --line:#e4e8ef; --bg:#fbfcfe; --card:#fff;
+    --accent:#2b6cb0; --accent-soft:#ebf3fb; --good:#1f8a4c;
+  }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    color:var(--ink); background:var(--bg); margin:0; line-height:1.6; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:680px; margin:0 auto; padding:48px 22px 90px}
+  .eyebrow{font-size:.72rem; letter-spacing:.15em; text-transform:uppercase; color:var(--accent); font-weight:700}
+  h1{font-size:2rem; margin:.2em 0 .15em; letter-spacing:-.015em}
+  .sub{color:var(--muted); font-size:1.05rem; margin:0 0 8px}
+  .mission{background:var(--accent-soft); border-radius:12px; padding:14px 18px; margin:24px 0 36px; font-size:.95rem; color:#23425f}
+  .mission b{color:var(--accent)}
+  h2{font-size:.82rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+    margin:36px 0 12px; border-bottom:1px solid var(--line); padding-bottom:8px}
+  a.card{display:block; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line);
+    border-radius:13px; padding:18px 20px; margin:12px 0; transition:.14s}
+  a.card:hover{border-color:var(--accent); transform:translateY(-1px); box-shadow:0 6px 20px rgba(43,108,176,.09)}
+  .card .n{font-size:.72rem; font-weight:700; letter-spacing:.08em; color:var(--accent); text-transform:uppercase}
+  .card .ti{font-size:1.18rem; font-weight:650; margin:3px 0 4px}
+  .card .de{color:var(--muted); font-size:.92rem; margin:0}
+  .card .badge{display:inline-block; font-size:.7rem; font-weight:700; padding:2px 9px; border-radius:20px;
+    background:#eafaf1; color:var(--good); margin-left:8px; vertical-align:middle}
+  .ref a.card{background:#faf8ff; border-color:#e7e0f6}
+  .ref a.card:hover{border-color:#7c5cd6}
+  .ref .n{color:#7c5cd6}
+  .soon{opacity:.55; pointer-events:none}
+  .foot{margin-top:44px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem}
+  .foot a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Curso personal · Kubernetes</div>
+  <h1>Aprendiendo Kubernetes ☸️</h1>
+  <p class="sub">Mis lecciones, accesibles desde cualquier lugar.</p>
+
+  <div class="mission">
+    <b>Misión:</b> operar Kubernetes con soltura en el trabajo — entender el <em>porqué</em>, leer un
+    clúster en vivo, debuggear y hacer cambios con confianza. Concepto primero, después práctica.
+  </div>
+
+  <h2>Lecciones</h2>
+  <a class="card" href="lessons/0001-the-reconciliation-model.html">
+    <div class="n">Lección 01 · Modelo mental</div>
+    <div class="ti">Por qué Kubernetes se auto-repara <span class="badge">~8 min</span></div>
+    <p class="de">El bucle de reconciliación: estado deseado vs. real, controladores, y por qué un Pod borrado vuelve. La idea que hace que todos los comandos cobren sentido.</p>
+  </a>
+  <a class="card soon" href="#">
+    <div class="n">Lección 02 · Próximamente</div>
+    <div class="ti">Leer un clúster en vivo</div>
+    <p class="de">get / describe / logs, y seguir una petición desde un Service hasta un Pod usando labels.</p>
+  </a>
+
+  <h2>Referencias</h2>
+  <div class="ref">
+    <a class="card" href="reference/0001-glossary.html">
+      <div class="n">Referencia 01 · Documento vivo</div>
+      <div class="ti">Glosario de Kubernetes</div>
+      <p class="de">El vocabulario canónico del curso. Para consulta rápida.</p>
+    </a>
+  </div>
+
+  <div class="foot">
+    Hecho con la skill <code>teach</code>. ¿Dudas sobre alguna lección? Preguntale a tu profe (Claude) en la próxima sesión.
+    <br>Recursos completos en <a href="RESOURCES.md">RESOURCES.md</a>.
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 — Why Kubernetes Self-Heals: The Reconciliation Model</title>
+<style>
+  :root{
+    --ink:#16202e; --muted:#5b6472; --line:#e4e8ef; --bg:#fbfcfe; --card:#ffffff;
+    --accent:#2b6cb0; --accent-soft:#ebf3fb; --good:#1f8a4c; --good-soft:#e8f6ee;
+    --bad:#c0392b; --bad-soft:#fdecea; --code:#0b3b66; --warn:#b9770e;
+  }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    color:var(--ink); background:var(--bg); margin:0; line-height:1.62; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px; margin:0 auto; padding:52px 28px 110px}
+  .eyebrow{font-size:.72rem; letter-spacing:.15em; text-transform:uppercase; color:var(--accent); font-weight:700}
+  h1{font-size:2.1rem; line-height:1.15; margin:.25em 0 .15em; letter-spacing:-.015em}
+  .deck{color:var(--muted); font-size:1.1rem; margin:0 0 8px}
+  .meta{color:var(--muted); font-size:.85rem; margin:18px 0 40px; padding-bottom:18px; border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink)}
+  h2{font-size:1.4rem; margin:46px 0 6px; letter-spacing:-.01em}
+  h2 .num{color:var(--accent); font-weight:800; margin-right:10px}
+  p{margin:.7em 0}
+  .lead{font-size:1.08rem}
+  code{background:var(--accent-soft); color:var(--code); padding:1px 6px; border-radius:5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.88em}
+  pre{background:#0f2034; color:#e7eef7; padding:18px 20px; border-radius:11px; overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86rem; line-height:1.5}
+  pre .c{color:#7f93ab}
+  pre .y{color:#9ad0ff}
+  .callout{background:var(--accent-soft); border-left:4px solid var(--accent); padding:14px 18px; border-radius:0 10px 10px 0; margin:22px 0}
+  .callout.warn{background:#fdf4e3; border-left-color:var(--warn)}
+  .callout .t{font-weight:700; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--accent)}
+  .callout.warn .t{color:var(--warn)}
+
+  /* The thermostat / loop diagram */
+  .loop{display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+    background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 18px; margin:26px 0}
+  .box{padding:12px 16px; border-radius:10px; font-weight:600; font-size:.92rem; text-align:center; min-width:120px}
+  .box.want{background:var(--good-soft); color:var(--good); border:1px solid #bfe6cd}
+  .box.real{background:var(--bad-soft); color:var(--bad); border:1px solid #f6cfca}
+  .box.act{background:var(--accent-soft); color:var(--accent); border:1px solid #cfe3f7}
+  .arrow{font-size:1.4rem; color:var(--muted)}
+  .loop .cap{flex-basis:100%; text-align:center; color:var(--muted); font-size:.82rem; margin-top:6px}
+
+  /* nesting hierarchy */
+  .nest{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px 10px; margin:24px 0}
+  .layer{border-radius:9px; padding:12px 16px; margin:6px; border:1px dashed transparent}
+  .l-dep{background:#eef5fc; border-color:#cfe3f7}
+  .l-rs{background:#f3f0fb; border-color:#ddd3f3}
+  .l-pod{background:#eafaf1; border-color:#c6ebd5}
+  .layer .name{font-weight:700; font-size:.9rem}
+  .layer .name .tag{font-family:ui-monospace,monospace; font-size:.78rem; color:var(--muted); font-weight:500}
+  .layer small{color:var(--muted)}
+  .pods{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap}
+  .pchip{background:#fff; border:1px solid #c6ebd5; border-radius:7px; padding:5px 10px; font-size:.8rem; font-family:ui-monospace,monospace}
+
+  /* quiz */
+  .quiz{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 22px 8px; margin:26px 0}
+  .quiz h4{margin:0 0 2px; font-size:1.02rem}
+  .quiz .q{font-weight:600; margin:18px 0 10px}
+  .opt{display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:10px;
+    padding:11px 14px; margin:8px 0; cursor:pointer; font-size:.95rem; transition:.12s; font-family:inherit; color:var(--ink)}
+  .opt:hover{border-color:var(--accent); background:var(--accent-soft)}
+  .opt.correct{border-color:var(--good); background:var(--good-soft)}
+  .opt.wrong{border-color:var(--bad); background:var(--bad-soft)}
+  .opt:disabled{cursor:default}
+  .fb{font-size:.9rem; padding:10px 14px; border-radius:9px; margin:6px 0 4px; display:none}
+  .fb.show{display:block}
+  .fb.ok{background:var(--good-soft); color:#14633a}
+  .fb.no{background:var(--bad-soft); color:#8e2c20}
+  .score{font-weight:700; margin-top:14px; color:var(--accent); display:none}
+  .score.show{display:block}
+
+  .cite{font-size:.82rem; color:var(--muted)}
+  a{color:var(--accent)}
+  .nextbox{background:linear-gradient(135deg,#1b3a5c,#2b6cb0); color:#fff; border-radius:14px; padding:24px 26px; margin:40px 0 0}
+  .nextbox h3{margin:0 0 6px; font-size:1.15rem}
+  .nextbox p{margin:.4em 0; color:#dce9f6}
+  .nextbox code{background:rgba(255,255,255,.16); color:#fff}
+  .ask{background:#fff8 e8; border:1px dashed #e3c97a; background:#fffaf0; border-radius:11px; padding:14px 18px; margin:30px 0; font-size:.95rem}
+  .footlinks{margin-top:40px; padding-top:18px; border-top:1px solid var(--line); font-size:.9rem}
+  @media print{body{background:#fff} .quiz,.nextbox{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Lesson 01 · Mental Model</div>
+  <h1>Why Kubernetes Self-Heals</h1>
+  <p class="deck">The one idea that makes every <code>kubectl</code> command stop feeling like a memorized incantation.</p>
+  <div class="meta">
+    <b>Mission link:</b> operate K8s at work · <b>Time:</b> ~8 min · <b>Win:</b> you'll be able to explain
+    <em>why</em> a deleted Pod comes back — and predict the cluster's behavior instead of guessing.
+  </div>
+
+  <p class="lead">You've typed <code>kubectl</code> commands before and they didn't stick. Here's the reason:
+  almost every tutorial teaches commands first. But Kubernetes only makes sense once you internalize
+  <strong>one idea</strong> that sits underneath all of them. Get this, and your earlier command
+  knowledge will suddenly click into place.</p>
+
+  <h2><span class="num">1</span>The thermostat</h2>
+  <p>Think about a thermostat. You set it to <strong>21°C</strong>. You don't tell it
+  <em>"turn the heater on for 6 minutes."</em> You declare the <strong>desired state</strong> — 21° — and
+  the thermostat continuously checks the actual temperature and acts to close the gap. It never stops checking.</p>
+
+  <p>Kubernetes is a thermostat for your running software. You declare <em>"I want 3 copies of this app, version 1.27"</em>,
+  and a control loop continuously works to make that true — forever.</p>
+
+  <div class="loop">
+    <div class="box want">Desired state<br><small>your YAML</small></div>
+    <div class="arrow">→</div>
+    <div class="box act">Controller<br><small>compares &amp; acts</small></div>
+    <div class="arrow">→</div>
+    <div class="box real">Actual state<br><small>what's running</small></div>
+    <div class="arrow">↺</div>
+    <div class="cap">This loop never ends. It runs every few seconds, forever. That's the whole secret.</div>
+  </div>
+
+  <p>This is called the <strong>reconciliation loop</strong>, and the component running it is a
+  <strong>controller</strong>. Officially:
+  <span class="cite">“each controller is a non-terminating loop that observes the current state of the system
+  and issues actions to drive it toward a desired state.”</span></p>
+
+  <div class="callout">
+    <div class="t">The mental unlock</div>
+    Kubernetes does <strong>not</strong> execute your commands like a script. You don't tell it <em>how</em>.
+    You declare <em>what you want</em>, and independent loops relentlessly make reality match. Self-healing,
+    scaling, and rolling updates are all just this one loop doing its job.
+  </div>
+
+  <h2><span class="num">2</span>Why a deleted Pod comes back</h2>
+  <p>Here's the classic "wait, what?" moment. You run:</p>
+<pre><span class="c"># delete a running pod</span>
+kubectl delete pod web-7d4f<span class="c">  → "pod deleted"</span>
+
+<span class="c"># a few seconds later...</span>
+kubectl get pods
+<span class="y">web-9k2x   Running   <span class="c"># a NEW pod appeared!</span></span></pre>
+
+  <p>It feels like Kubernetes ignored you. It didn't. You only deleted the <em>actual</em> Pod. But the
+  <strong>desired state</strong> still said <em>"I want 3 Pods."</em> The controller noticed actual (2) ≠ desired (3)
+  and reconciled the difference by creating a replacement. The system did <strong>exactly</strong> what you declared.</p>
+
+  <div class="callout warn">
+    <div class="t">Consequence for your job</div>
+    To actually remove something, you must change the <strong>desired state</strong> — delete the Deployment, or
+    scale it to 0 — not kill Pods. Fighting the loop never works. This trips up everyone once.
+  </div>
+
+  <h2><span class="num">3</span>The objects nest (and why)</h2>
+  <p>You don't manage Pods directly. They sit inside layers, each with its own controller doing its own
+  reconciliation. Day-to-day, you work at the <strong>Deployment</strong> level:</p>
+
+  <div class="nest">
+    <div class="layer l-dep">
+      <div class="name">Deployment <span class="tag">kind: Deployment</span></div>
+      <small>You edit this. Handles rolling updates &amp; rollbacks. Desired: "3 replicas, image v1.27".</small>
+      <div class="layer l-rs" style="margin-top:10px">
+        <div class="name">ReplicaSet <span class="tag">auto-created</span></div>
+        <small>Its only job: keep exactly 3 Pods alive. Makes a new one whenever count &lt; 3.</small>
+        <div class="pods">
+          <span class="pchip">Pod ①</span>
+          <span class="pchip">Pod ②</span>
+          <span class="pchip">Pod ③</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p>Why the layers? <strong>Separation of concerns.</strong> The ReplicaSet only knows "keep N alive." The
+  Deployment adds "...and when the version changes, swap them out gradually." That's how you get
+  zero-downtime rolling updates: the Deployment spins up new Pods, waits, then retires old ones — all by
+  manipulating desired state and letting the loops do the work.</p>
+
+  <p>And how does anything <em>find</em> these constantly-changing Pods? <strong>Labels.</strong> Pods are tagged
+  (e.g. <code>app: web</code>), and a <strong>Service</strong> selects them by that label to give them one stable
+  address. We'll go deep on that in Lesson 2.</p>
+
+  <h2><span class="num">4</span>Check yourself</h2>
+  <p>No tells, no shortcuts — answer from the model, not the wording.</p>
+
+  <div class="quiz" id="quiz">
+    <h4>Quick check (3 questions)</h4>
+
+    <div class="q">1. You run <code>kubectl delete pod X</code> in a Deployment with <code>replicas: 3</code>. A new Pod appears seconds later. Why?</div>
+    <button class="opt" data-correct="false">Kubernetes has a bug that ignores manual deletes.</button>
+    <button class="opt" data-correct="true">Desired state still says 3; the controller reconciled actual (2) back up to 3.</button>
+    <button class="opt" data-correct="false">The delete command only hides the Pod; it was never really removed.</button>
+    <button class="opt" data-correct="false">Another user re-created it at the same moment.</button>
+    <div class="fb no"></div>
+
+    <div class="q">2. What does it actually mean to "tell Kubernetes to do something"?</div>
+    <button class="opt" data-correct="false">Send it an ordered list of commands to execute step by step.</button>
+    <button class="opt" data-correct="false">SSH into each node and start the containers yourself.</button>
+    <button class="opt" data-correct="true">Declare the desired state; controllers continuously make actual state match it.</button>
+    <button class="opt" data-correct="false">Trigger a one-time event that the cluster reacts to and then forgets.</button>
+    <div class="fb no"></div>
+
+    <div class="q">3. You need an app <em>gone</em>. Which approach respects the model?</div>
+    <button class="opt" data-correct="false">Keep deleting its Pods until they stop coming back.</button>
+    <button class="opt" data-correct="true">Change desired state — delete the Deployment (or scale it to 0).</button>
+    <button class="opt" data-correct="false">Turn off the node the Pods happen to be running on.</button>
+    <button class="opt" data-correct="false">Rename the Pods so the controller can't find them.</button>
+    <div class="fb no"></div>
+
+    <div class="score" id="score"></div>
+  </div>
+
+  <div class="ask">
+    💬 <strong>Stuck or curious?</strong> I'm your teacher for this — ask me follow-ups any time
+    ("what's etcd?", "show me a real Deployment YAML", "what's the difference between a Service and Ingress?").
+    No question is too small; that's how the model deepens.
+  </div>
+
+  <h2><span class="num">5</span>Go to the source</h2>
+  <p><strong>Primary source (read this next, ~10 min):</strong>
+  <a href="https://kubectl.docs.kubernetes.io/guides/introduction/resources_controllers/">SIG CLI — Resources + Controllers Overview</a>.
+  It's the clearest <em>official</em> explanation of the controller/reconciliation model you just learned.
+  Read it now while the thermostat metaphor is fresh — it'll cement the idea in the project's own words.</p>
+  <p class="cite">More: <a href="https://kubernetes.io/docs/concepts/architecture/controller/">Concepts → Controllers</a> ·
+  <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Concepts → Deployments</a></p>
+
+  <div class="nextbox">
+    <h3>Next lesson → Reading a live cluster</h3>
+    <p>Now that you know <em>why</em> the cluster behaves as it does, Lesson 2 makes you fluent at
+    <em>seeing</em> it: <code>get</code>, <code>describe</code>, <code>logs</code>, and following a request
+    from a Service down to a Pod via labels.</p>
+    <p>Tell me <strong>“ready for lesson 2”</strong> when you've done the check above and skimmed the primary source.</p>
+  </div>
+
+  <div class="footlinks">
+    📑 Reference: <a href="../reference/0001-glossary.html">Kubernetes Glossary</a> &nbsp;·&nbsp;
+    🎯 <a href="../MISSION.md">Your mission</a> &nbsp;·&nbsp;
+    📚 <a href="../RESOURCES.md">All resources</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var quiz = document.getElementById('quiz');
+  var groups = [];
+  quiz.querySelectorAll('.q').forEach(function(q){
+    var opts=[], n=q.nextElementSibling;
+    while(n && n.classList.contains('opt')){ opts.push(n); n=n.nextElementSibling; }
+    groups.push({opts:opts, fb:n, answered:false});
+  });
+  var total=groups.length, correct=0, done=0;
+  groups.forEach(function(g){
+    g.opts.forEach(function(opt){
+      opt.addEventListener('click', function(){
+        if(g.answered) return; g.answered=true; done++;
+        var isRight = opt.dataset.correct==='true';
+        if(isRight) correct++;
+        g.opts.forEach(function(o){
+          o.disabled=true;
+          if(o.dataset.correct==='true') o.classList.add('correct');
+        });
+        if(!isRight) opt.classList.add('wrong');
+        g.fb.classList.add('show', isRight?'ok':'no');
+        g.fb.textContent = isRight
+          ? '✓ Exactly. You reasoned from the reconciliation loop.'
+          : '✗ Re-read the highlighted answer. The key: desired state drives everything; the loop never stops.';
+        if(done===total){
+          var s=document.getElementById('score');
+          s.classList.add('show');
+          s.textContent='Score: '+correct+'/'+total+(correct===total
+            ? ' — the model has clicked. Tell your teacher "ready for lesson 2".'
+            : ' — close. Ask your teacher about any you missed before moving on.');
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

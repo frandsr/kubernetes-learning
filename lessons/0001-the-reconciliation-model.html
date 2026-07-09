@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☸️</text></svg>">
 <title>Lesson 1 — Why Kubernetes Self-Heals: The Reconciliation Model</title>
 <style>
   :root{
@@ -79,7 +80,7 @@
   .nextbox h3{margin:0 0 6px; font-size:1.15rem}
   .nextbox p{margin:.4em 0; color:#dce9f6}
   .nextbox code{background:rgba(255,255,255,.16); color:#fff}
-  .ask{background:#fff8 e8; border:1px dashed #e3c97a; background:#fffaf0; border-radius:11px; padding:14px 18px; margin:30px 0; font-size:.95rem}
+  .ask{background:#fffaf0; border:1px dashed #e3c97a; border-radius:11px; padding:14px 18px; margin:30px 0; font-size:.95rem}
   .footlinks{margin-top:40px; padding-top:18px; border-top:1px solid var(--line); font-size:.9rem}
   @media print{body{background:#fff} .quiz,.nextbox{break-inside:avoid}}
 </style>
@@ -189,21 +190,21 @@ kubectl get pods
     <button class="opt" data-correct="true">Desired state still says 3; the controller reconciled actual (2) back up to 3.</button>
     <button class="opt" data-correct="false">The delete command only hides the Pod; it was never really removed.</button>
     <button class="opt" data-correct="false">Another user re-created it at the same moment.</button>
-    <div class="fb no"></div>
+    <div class="fb"></div>
 
     <div class="q">2. What does it actually mean to "tell Kubernetes to do something"?</div>
     <button class="opt" data-correct="false">Send it an ordered list of commands to execute step by step.</button>
     <button class="opt" data-correct="false">SSH into each node and start the containers yourself.</button>
     <button class="opt" data-correct="true">Declare the desired state; controllers continuously make actual state match it.</button>
     <button class="opt" data-correct="false">Trigger a one-time event that the cluster reacts to and then forgets.</button>
-    <div class="fb no"></div>
+    <div class="fb"></div>
 
     <div class="q">3. You need an app <em>gone</em>. Which approach respects the model?</div>
     <button class="opt" data-correct="false">Keep deleting its Pods until they stop coming back.</button>
     <button class="opt" data-correct="true">Change desired state — delete the Deployment (or scale it to 0).</button>
     <button class="opt" data-correct="false">Turn off the node the Pods happen to be running on.</button>
     <button class="opt" data-correct="false">Rename the Pods so the controller can't find them.</button>
-    <div class="fb no"></div>
+    <div class="fb"></div>
 
     <div class="score" id="score"></div>
   </div>
@@ -232,8 +233,8 @@ kubectl get pods
 
   <div class="footlinks">
     📑 Reference: <a href="../reference/0001-glossary.html">Kubernetes Glossary</a> &nbsp;·&nbsp;
-    🎯 <a href="../MISSION.md">Your mission</a> &nbsp;·&nbsp;
-    📚 <a href="../RESOURCES.md">All resources</a>
+    🎯 <a href="https://github.com/frandsr/kubernetes-learning/blob/main/MISSION.md">Your mission</a> &nbsp;·&nbsp;
+    📚 <a href="https://github.com/frandsr/kubernetes-learning/blob/main/RESOURCES.md">All resources</a>
   </div>
 </div>
 

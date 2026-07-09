@@ -26,6 +26,13 @@
 6. Health probes + resource limits (why Pods restart / get evicted)
 7. Checkpoint: re-evaluate mission → Helm / StatefulSets / RBAC or CKA track
 
+## Publicación (acceso móvil)
+- Sitio en vivo: **https://frandsr.github.io/kubernetes-learning/** (GitHub Pages, repo público).
+- Repo: https://github.com/frandsr/kubernetes-learning · cuenta `frandsr` (personal).
+- `index.html` es el índice del sitio — actualizarlo al agregar lecciones nuevas.
+- **Para actualizar el sitio tras crear/editar una lección:**
+  `git add -A && git commit -m "..." && git push` → Pages re-buildea solo en ~1-2 min.
+
 ## Style notes for lessons
 - Beautiful, print-friendly HTML. Cite trusted sources inline. Always recommend one primary source.
 - Always include the "ask your teacher" reminder. Always link glossary + next lesson.

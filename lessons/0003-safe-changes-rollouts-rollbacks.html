@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☸️</text></svg>">
+<title>Lesson 3 — Safe Changes: Rollouts &amp; Rollbacks</title>
+<style>
+  :root{
+    --ink:#16202e; --muted:#5b6472; --line:#e4e8ef; --bg:#fbfcfe; --card:#ffffff;
+    --accent:#2b6cb0; --accent-soft:#ebf3fb; --good:#1f8a4c; --good-soft:#e8f6ee;
+    --bad:#c0392b; --bad-soft:#fdecea; --code:#0b3b66; --warn:#b9770e;
+  }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    color:var(--ink); background:var(--bg); margin:0; line-height:1.62; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px; margin:0 auto; padding:52px 28px 110px}
+  .eyebrow{font-size:.72rem; letter-spacing:.15em; text-transform:uppercase; color:var(--accent); font-weight:700}
+  h1{font-size:2.1rem; line-height:1.15; margin:.25em 0 .15em; letter-spacing:-.015em}
+  .deck{color:var(--muted); font-size:1.1rem; margin:0 0 8px}
+  .meta{color:var(--muted); font-size:.85rem; margin:18px 0 40px; padding-bottom:18px; border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink)}
+  h2{font-size:1.4rem; margin:46px 0 6px; letter-spacing:-.01em}
+  h2 .num{color:var(--accent); font-weight:800; margin-right:10px}
+  p{margin:.7em 0}
+  .lead{font-size:1.08rem}
+  code{background:var(--accent-soft); color:var(--code); padding:1px 6px; border-radius:5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.88em}
+  pre{background:#0f2034; color:#e7eef7; padding:18px 20px; border-radius:11px; overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86rem; line-height:1.5}
+  pre .c{color:#7f93ab}
+  pre .y{color:#9ad0ff}
+  pre .r{color:#ff9d8f}
+  .callout{background:var(--accent-soft); border-left:4px solid var(--accent); padding:14px 18px; border-radius:0 10px 10px 0; margin:22px 0}
+  .callout.warn{background:#fdf4e3; border-left-color:var(--warn)}
+  .callout.good{background:var(--good-soft); border-left-color:var(--good)}
+  .callout .t{font-weight:700; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--accent)}
+  .callout.warn .t{color:var(--warn)}
+  .callout.good .t{color:var(--good)}
+
+  /* rollout diagram */
+  .roll{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 18px; margin:26px 0}
+  .roll .stage{display:flex; align-items:center; gap:10px; margin:10px 0; flex-wrap:wrap}
+  .roll .lab{min-width:86px; font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; font-weight:700}
+  .rs{border-radius:9px; padding:8px 12px; font-size:.8rem; font-family:ui-monospace,monospace; display:flex; gap:6px; align-items:center}
+  .rs.old{background:#f3f0fb; border:1px dashed #ddd3f3; color:#5b4a8a}
+  .rs.new{background:#eafaf1; border:1px solid #c6ebd5; color:var(--good)}
+  .dot{width:10px; height:10px; border-radius:50%; display:inline-block}
+  .dot.on{background:currentColor}
+  .dot.off{background:transparent; border:1.5px dashed currentColor; opacity:.5}
+  .roll .cap{color:var(--muted); font-size:.82rem; text-align:center; margin-top:12px}
+
+  /* quiz */
+  .quiz{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 22px 8px; margin:26px 0}
+  .quiz h4{margin:0 0 2px; font-size:1.02rem}
+  .quiz .q{font-weight:600; margin:18px 0 10px}
+  .opt{display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:10px;
+    padding:11px 14px; margin:8px 0; cursor:pointer; font-size:.95rem; transition:.12s; font-family:inherit; color:var(--ink)}
+  .opt:hover{border-color:var(--accent); background:var(--accent-soft)}
+  .opt.correct{border-color:var(--good); background:var(--good-soft)}
+  .opt.wrong{border-color:var(--bad); background:var(--bad-soft)}
+  .opt:disabled{cursor:default}
+  .fb{font-size:.9rem; padding:10px 14px; border-radius:9px; margin:6px 0 4px; display:none}
+  .fb.show{display:block}
+  .fb.ok{background:var(--good-soft); color:#14633a}
+  .fb.no{background:var(--bad-soft); color:#8e2c20}
+  .score{font-weight:700; margin-top:14px; color:var(--accent); display:none}
+  .score.show{display:block}
+
+  .cite{font-size:.82rem; color:var(--muted)}
+  a{color:var(--accent)}
+  .nextbox{background:linear-gradient(135deg,#1b3a5c,#2b6cb0); color:#fff; border-radius:14px; padding:24px 26px; margin:40px 0 0}
+  .nextbox h3{margin:0 0 6px; font-size:1.15rem}
+  .nextbox p{margin:.4em 0; color:#dce9f6}
+  .nextbox code{background:rgba(255,255,255,.16); color:#fff}
+  .ask{background:#fffaf0; border:1px dashed #e3c97a; border-radius:11px; padding:14px 18px; margin:30px 0; font-size:.95rem}
+  .footlinks{margin-top:40px; padding-top:18px; border-top:1px solid var(--line); font-size:.9rem}
+  .back{display:inline-block; margin-bottom:18px; font-size:.85rem; text-decoration:none; color:var(--muted)}
+  .back:hover{color:var(--accent)}
+  @media print{body{background:#fff} .quiz,.nextbox{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../index.html">← Índice del curso</a>
+  <div class="eyebrow">Lesson 03 · Change Management</div>
+  <h1>Safe Changes: Rollouts &amp; Rollbacks</h1>
+  <p class="deck">How a rolling update really works under the hood — and the ritual that lets you ship (and un-ship) without fear.</p>
+  <div class="meta">
+    <b>Mission link:</b> make changes at work with confidence · <b>Time:</b> ~10 min + 10 min hands-on ·
+    <b>Win:</b> you'll deliberately break a deployment, watch it fail <em>safely</em>, and undo it with one command.
+  </div>
+
+  <p class="lead">By now you know the rule: in Kubernetes you never command <em>"restart with the new version."</em>
+  You <strong>edit desired state</strong> — change the image tag in the Deployment — and controllers do the rest
+  (<a href="0001-the-reconciliation-model.html">Lesson 1</a>). This lesson is about <em>what "the rest" actually is</em>,
+  because understanding it is what makes changes safe.</p>
+
+  <h2><span class="num">1</span>What a rolling update actually does</h2>
+  <p>When you change a Deployment's Pod template (new image, new env var), the Deployment controller does
+  <strong>not</strong> touch the existing Pods. Pods are disposable, remember — nothing is ever "updated in place."
+  Instead, it creates a <strong>second ReplicaSet</strong> with the new template and gradually shifts replicas
+  from old to new:
+  <span class="cite">(<a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Concepts → Deployments</a>)</span></p>
+
+  <div class="roll">
+    <div class="stage"><span class="lab">Start</span>
+      <span class="rs old">rs-old <span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span>
+      <span class="rs new">rs-new</span>
+    </div>
+    <div class="stage"><span class="lab">Mid-rollout</span>
+      <span class="rs old">rs-old <span class="dot on"></span><span class="dot on"></span><span class="dot off"></span></span>
+      <span class="rs new">rs-new <span class="dot on"></span><span class="dot on"></span></span>
+    </div>
+    <div class="stage"><span class="lab">Done</span>
+      <span class="rs old">rs-old <span class="dot off"></span><span class="dot off"></span><span class="dot off"></span></span>
+      <span class="rs new">rs-new <span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></span>
+    </div>
+    <div class="cap">New Pods must become <strong>Ready</strong> before more old ones are retired — by default at most 25% down,
+    25% extra at any moment (<code>maxUnavailable</code> / <code>maxSurge</code>).</div>
+  </div>
+
+  <p>Meanwhile, the Service from <a href="0002-reading-a-live-cluster.html">Lesson 2</a> doesn't care at all:
+  its label selector matches old and new Pods alike, so traffic flows to whatever is Ready throughout. That's
+  zero-downtime deployment — not magic, just labels + gradual reconciliation.</p>
+
+  <div class="callout good">
+    <div class="t">The safety property worth memorizing</div>
+    Because old Pods are only retired as new ones become Ready, <strong>a broken rollout usually does NOT take you
+    down</strong>. If the new Pods never become Ready, the rollout just… stalls, while the old Pods keep serving.
+    Kubernetes fails <em>safe</em> by default.
+  </div>
+
+  <h2><span class="num">2</span>Old ReplicaSets are your undo history</h2>
+  <p>After the rollout, the old ReplicaSet isn't deleted — it's kept at 0 replicas. Run <code>kubectl get rs</code>
+  after an update and you'll see both. Each template change creates a numbered <strong>revision</strong>, and the
+  scaled-to-zero ReplicaSets <em>are</em> the history (last 10 by default). This is why rollback is instant and
+  trivial: <code>kubectl rollout undo</code> just points the Deployment back at the previous ReplicaSet and the
+  same gradual shift runs in reverse.</p>
+
+  <h2><span class="num">3</span>The ritual</h2>
+  <p>Every safe change at work follows the same four steps:</p>
+
+<pre><span class="c"># 1. Declare the change (new desired state)</span>
+kubectl set image deployment/web nginx=nginx:1.28
+<span class="c">#    (or edit the YAML and `kubectl apply -f` — same thing, and better for real work)</span>
+
+<span class="c"># 2. Watch it happen — this blocks until success or you can see it's stuck</span>
+kubectl rollout status deployment/web
+
+<span class="c"># 3. If stuck: diagnose with Lesson 2 skills</span>
+kubectl get pods                    <span class="c"># what state are the new Pods in?</span>
+kubectl describe pod <span class="y">&lt;new-pod&gt;</span>      <span class="c"># Events section tells you why</span>
+
+<span class="c"># 4. The undo button</span>
+kubectl rollout undo deployment/web</pre>
+
+  <div class="callout warn">
+    <div class="t">Habit to build now</div>
+    Never fire-and-forget a change. <code>set image</code> / <code>apply</code> returning instantly means
+    "desired state recorded", <strong>not</strong> "deployed successfully". The loop does the work asynchronously —
+    <code>rollout status</code> is how you stay for the ending.
+  </div>
+
+  <h2><span class="num">4</span>Hands-on: break it on purpose</h2>
+  <p>Back to the <a href="https://killercoda.com/playgrounds/scenario/kubernetes">Killercoda playground</a>.
+  You're going to do a good rollout, then a doomed one, and rescue it:</p>
+
+<pre><span class="c"># setup + a healthy rollout</span>
+kubectl create deployment web --image=nginx:1.27 --replicas=3
+kubectl set image deployment/web nginx=nginx:1.28
+kubectl rollout status deployment/web        <span class="c"># watch it succeed</span>
+kubectl get rs                               <span class="c"># TWO ReplicaSets: old at 0, new at 3</span>
+
+<span class="c"># now the doomed rollout: an image that doesn't exist</span>
+kubectl set image deployment/web nginx=nginx:<span class="r">0.0-doesnotexist</span>
+kubectl rollout status deployment/web        <span class="c"># ...stalls. Ctrl+C to stop watching</span>
+
+<span class="c"># diagnose (Lesson 2 reflexes)</span>
+kubectl get pods                             <span class="c"># new Pods: ImagePullBackOff / ErrImagePull</span>
+kubectl describe pod <span class="y">&lt;broken-pod&gt;</span>            <span class="c"># Events: "Failed to pull image..."</span>
+kubectl get pods -l app=web                  <span class="c"># note: OLD Pods still Running = still serving!</span>
+
+<span class="c"># rescue</span>
+kubectl rollout undo deployment/web
+kubectl rollout status deployment/web        <span class="c"># healthy again</span>
+kubectl rollout history deployment/web       <span class="c"># the revision trail you just created</span></pre>
+
+  <p>Sit with what you saw in the middle step: the cluster was "broken" — a bad image fully rolled out as desired
+  state — yet <strong>your app never stopped serving</strong>, because the controller refused to retire healthy Pods
+  for unhealthy replacements. And the fix was one command, no YAML archaeology, because the previous ReplicaSet was
+  waiting at 0 replicas the whole time.</p>
+
+  <h2><span class="num">5</span>Check yourself</h2>
+  <div class="quiz" id="quiz">
+    <h4>Quick check (3 questions)</h4>
+
+    <div class="q">1. You run <code>kubectl set image</code> with a new version. What happens to the running Pods?</div>
+    <button class="opt" data-correct="false">Each Pod's container is restarted in place with the new image.</button>
+    <button class="opt" data-correct="false">All Pods are deleted at once and recreated from the new template.</button>
+    <button class="opt" data-correct="true">Nothing — a new ReplicaSet is created and replicas shift to it gradually as new Pods become Ready.</button>
+    <button class="opt" data-correct="false">The image is hot-swapped inside the containers without a restart.</button>
+    <div class="fb"></div>
+
+    <div class="q">2. A rollout is stuck: new Pods show <code>ImagePullBackOff</code>. What's the user impact right now, and the safest next move?</div>
+    <button class="opt" data-correct="false">Users are down; delete all Pods so the controller recreates everything fresh.</button>
+    <button class="opt" data-correct="true">Users are likely fine — old Pods still serve; run <code>rollout undo</code> and investigate calmly.</button>
+    <button class="opt" data-correct="false">Users are down; push a hotfix image as fast as possible.</button>
+    <button class="opt" data-correct="false">Users are fine; leave the stuck rollout — it will retry and fix itself eventually.</button>
+    <div class="fb"></div>
+
+    <div class="q">3. After a successful update, <code>kubectl get rs</code> shows the old ReplicaSet still there with 0 replicas. Why does Kubernetes keep it?</div>
+    <button class="opt" data-correct="false">Garbage collection is slow; it will disappear within the hour.</button>
+    <button class="opt" data-correct="false">It's a bug-safety quarantine holding the old Pods' logs.</button>
+    <button class="opt" data-correct="false">It's kept only if the rollout had errors, as a crash report.</button>
+    <button class="opt" data-correct="true">It's the revision history — <code>rollout undo</code> works by scaling it back up.</button>
+    <div class="fb"></div>
+
+    <div class="score" id="score"></div>
+  </div>
+
+  <div class="ask">
+    💬 <strong>Stuck or curious?</strong> Good follow-ups for your teacher: "what exactly makes a Pod <em>Ready</em>?"
+    (that's readiness probes — next lesson territory), "what's <code>maxSurge</code> tuning for?",
+    "how do teams avoid <code>set image</code> and keep YAML in git?" (GitOps).
+  </div>
+
+  <h2><span class="num">6</span>Go to the source</h2>
+  <p><strong>Primary source (~20 min):</strong> the official
+  <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments concept page</a> —
+  specifically the <em>Updating a Deployment</em> and <em>Rolling Back a Deployment</em> sections. You now have the
+  mental model to read it fluently; it fills in the parameters (<code>maxSurge</code>, <code>maxUnavailable</code>,
+  <code>revisionHistoryLimit</code>) around what you just practiced.</p>
+
+  <div class="nextbox">
+    <h3>Next lesson → Config &amp; Secrets</h3>
+    <p>Your app is deployed and updatable — but real apps need configuration: database URLs, feature flags, API keys.
+    Lesson 4 covers <code>ConfigMap</code> and <code>Secret</code>: injecting config as env vars or files,
+    and why changing config is <em>also</em> just a rollout.</p>
+    <p>Tell your teacher <strong>"ready for lesson 4"</strong> after the hands-on above.</p>
+  </div>
+
+  <div class="footlinks">
+    📑 Reference: <a href="../reference/0001-glossary.html">Kubernetes Glossary</a> &nbsp;·&nbsp;
+    🏠 <a href="../index.html">Índice del curso</a> &nbsp;·&nbsp;
+    📚 <a href="https://github.com/frandsr/kubernetes-learning/blob/main/RESOURCES.md">All resources</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var quiz = document.getElementById('quiz');
+  var groups = [];
+  quiz.querySelectorAll('.q').forEach(function(q){
+    var opts=[], n=q.nextElementSibling;
+    while(n && n.classList.contains('opt')){ opts.push(n); n=n.nextElementSibling; }
+    groups.push({opts:opts, fb:n, answered:false});
+  });
+  var total=groups.length, correct=0, done=0;
+  groups.forEach(function(g){
+    g.opts.forEach(function(opt){
+      opt.addEventListener('click', function(){
+        if(g.answered) return; g.answered=true; done++;
+        var isRight = opt.dataset.correct==='true';
+        if(isRight) correct++;
+        g.opts.forEach(function(o){
+          o.disabled=true;
+          if(o.dataset.correct==='true') o.classList.add('correct');
+        });
+        if(!isRight) opt.classList.add('wrong');
+        g.fb.classList.add('show', isRight?'ok':'no');
+        g.fb.textContent = isRight
+          ? '✓ Correct — you reasoned from the ReplicaSet-shift model, not from imperative instincts.'
+          : '✗ Check the highlighted answer. Key facts: nothing updates in place; stalled rollouts keep old Pods serving; old ReplicaSets ARE the undo history.';
+        if(done===total){
+          var s=document.getElementById('score');
+          s.classList.add('show');
+          s.textContent='Score: '+correct+'/'+total+(correct===total
+            ? ' — you can ship safely. Tell your teacher "ready for lesson 4".'
+            : ' — worth re-reading sections 1–3, or ask your teacher about the ones you missed.');
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

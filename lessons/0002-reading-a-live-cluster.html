@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☸️</text></svg>">
+<title>Lesson 2 — Reading a Live Cluster</title>
+<style>
+  :root{
+    --ink:#16202e; --muted:#5b6472; --line:#e4e8ef; --bg:#fbfcfe; --card:#ffffff;
+    --accent:#2b6cb0; --accent-soft:#ebf3fb; --good:#1f8a4c; --good-soft:#e8f6ee;
+    --bad:#c0392b; --bad-soft:#fdecea; --code:#0b3b66; --warn:#b9770e;
+  }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    color:var(--ink); background:var(--bg); margin:0; line-height:1.62; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px; margin:0 auto; padding:52px 28px 110px}
+  .eyebrow{font-size:.72rem; letter-spacing:.15em; text-transform:uppercase; color:var(--accent); font-weight:700}
+  h1{font-size:2.1rem; line-height:1.15; margin:.25em 0 .15em; letter-spacing:-.015em}
+  .deck{color:var(--muted); font-size:1.1rem; margin:0 0 8px}
+  .meta{color:var(--muted); font-size:.85rem; margin:18px 0 40px; padding-bottom:18px; border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink)}
+  h2{font-size:1.4rem; margin:46px 0 6px; letter-spacing:-.01em}
+  h2 .num{color:var(--accent); font-weight:800; margin-right:10px}
+  p{margin:.7em 0}
+  .lead{font-size:1.08rem}
+  code{background:var(--accent-soft); color:var(--code); padding:1px 6px; border-radius:5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.88em}
+  pre{background:#0f2034; color:#e7eef7; padding:18px 20px; border-radius:11px; overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86rem; line-height:1.5}
+  pre .c{color:#7f93ab}
+  pre .y{color:#9ad0ff}
+  .callout{background:var(--accent-soft); border-left:4px solid var(--accent); padding:14px 18px; border-radius:0 10px 10px 0; margin:22px 0}
+  .callout.warn{background:#fdf4e3; border-left-color:var(--warn)}
+  .callout .t{font-weight:700; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--accent)}
+  .callout.warn .t{color:var(--warn)}
+
+  /* verbs table */
+  .verbs{width:100%; border-collapse:collapse; margin:22px 0; font-size:.93rem; background:var(--card);
+    border:1px solid var(--line); border-radius:12px; overflow:hidden}
+  .verbs th{background:var(--accent-soft); color:var(--code); text-align:left; padding:10px 14px; font-size:.78rem;
+    letter-spacing:.06em; text-transform:uppercase}
+  .verbs td{padding:11px 14px; border-top:1px solid var(--line); vertical-align:top}
+  .verbs td:first-child{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.84rem; color:var(--code); white-space:nowrap}
+
+  /* trace diagram */
+  .trace{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 18px; margin:26px 0;
+    display:flex; flex-direction:column; gap:10px}
+  .trow{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  .tbox{padding:10px 14px; border-radius:9px; font-weight:600; font-size:.88rem}
+  .t-svc{background:#eef5fc; color:var(--accent); border:1px solid #cfe3f7}
+  .t-sel{background:#fdf4e3; color:var(--warn); border:1px dashed #ecd9a8; font-family:ui-monospace,monospace; font-size:.8rem; font-weight:500}
+  .t-pod{background:#eafaf1; color:var(--good); border:1px solid #c6ebd5; font-family:ui-monospace,monospace; font-size:.8rem; font-weight:500}
+  .tarrow{color:var(--muted); font-size:1.1rem}
+  .trace .cap{color:var(--muted); font-size:.82rem; text-align:center; margin-top:4px}
+
+  /* quiz */
+  .quiz{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 22px 8px; margin:26px 0}
+  .quiz h4{margin:0 0 2px; font-size:1.02rem}
+  .quiz .q{font-weight:600; margin:18px 0 10px}
+  .opt{display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:10px;
+    padding:11px 14px; margin:8px 0; cursor:pointer; font-size:.95rem; transition:.12s; font-family:inherit; color:var(--ink)}
+  .opt:hover{border-color:var(--accent); background:var(--accent-soft)}
+  .opt.correct{border-color:var(--good); background:var(--good-soft)}
+  .opt.wrong{border-color:var(--bad); background:var(--bad-soft)}
+  .opt:disabled{cursor:default}
+  .fb{font-size:.9rem; padding:10px 14px; border-radius:9px; margin:6px 0 4px; display:none}
+  .fb.show{display:block}
+  .fb.ok{background:var(--good-soft); color:#14633a}
+  .fb.no{background:var(--bad-soft); color:#8e2c20}
+  .score{font-weight:700; margin-top:14px; color:var(--accent); display:none}
+  .score.show{display:block}
+
+  .cite{font-size:.82rem; color:var(--muted)}
+  a{color:var(--accent)}
+  .nextbox{background:linear-gradient(135deg,#1b3a5c,#2b6cb0); color:#fff; border-radius:14px; padding:24px 26px; margin:40px 0 0}
+  .nextbox h3{margin:0 0 6px; font-size:1.15rem}
+  .nextbox p{margin:.4em 0; color:#dce9f6}
+  .nextbox a{color:#fff; font-weight:700}
+  .nextbox code{background:rgba(255,255,255,.16); color:#fff}
+  .ask{background:#fffaf0; border:1px dashed #e3c97a; border-radius:11px; padding:14px 18px; margin:30px 0; font-size:.95rem}
+  .footlinks{margin-top:40px; padding-top:18px; border-top:1px solid var(--line); font-size:.9rem}
+  .back{display:inline-block; margin-bottom:18px; font-size:.85rem; text-decoration:none; color:var(--muted)}
+  .back:hover{color:var(--accent)}
+  @media print{body{background:#fff} .quiz,.nextbox{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../index.html">← Índice del curso</a>
+  <div class="eyebrow">Lesson 02 · Observation</div>
+  <h1>Reading a Live Cluster</h1>
+  <p class="deck">Four read-only verbs that turn a black box into something you can <em>see</em> — and the label trick that connects everything.</p>
+  <div class="meta">
+    <b>Mission link:</b> read what's deployed at work &amp; debug from evidence · <b>Time:</b> ~10 min + 10 min hands-on ·
+    <b>Win:</b> you'll diagnose "why is this broken?" from <code>describe</code> output instead of guessing.
+  </div>
+
+  <p class="lead">In <a href="0001-the-reconciliation-model.html">Lesson 1</a> you learned that Kubernetes is a
+  reconciliation loop: <strong>desired state</strong> vs <strong>actual state</strong>. Reading a cluster is asking
+  two questions, always: <em>what did we ask for?</em> and <em>what's actually true?</em> Every command in this
+  lesson is <strong>read-only</strong> — you can run all of them against a real cluster (even at work) without
+  changing anything.</p>
+
+  <h2><span class="num">1</span>The four verbs</h2>
+  <p>Day-to-day, ~90% of your <code>kubectl</code> usage is these four. Each answers a different question:</p>
+
+  <table class="verbs">
+    <tr><th>Command</th><th>Question it answers</th></tr>
+    <tr><td>kubectl get</td><td><strong>What exists, and is it healthy at a glance?</strong> Lists objects with summary status (Ready 2/3, Running, CrashLoopBackOff…). Add <code>-o wide</code> for more, <code>-o yaml</code> for the full spec + status.</td></tr>
+    <tr><td>kubectl describe</td><td><strong>Why is this one object misbehaving?</strong> Deep view of a single object: its spec, its status, and — the killer feature — its recent <strong>Events</strong>.</td></tr>
+    <tr><td>kubectl logs</td><td><strong>What is my app saying?</strong> The container's stdout/stderr. Add <code>-f</code> to follow live, <code>--previous</code> to see a crashed container's last words.</td></tr>
+    <tr><td>kubectl get events</td><td><strong>What has been happening cluster-wide?</strong> The event stream across objects — great when you don't yet know <em>which</em> object to blame.</td></tr>
+  </table>
+
+  <div class="callout">
+    <div class="t">The debugging instinct to build</div>
+    <strong>Events are the cluster explaining itself.</strong> When a Pod won't start, Kubernetes writes down why —
+    "no nodes with enough memory", "image pull failed", "readiness probe failing". It's all in the
+    <code>Events:</code> section at the bottom of <code>kubectl describe pod</code>. Look there <em>first</em>,
+    before logs, before Google. <span class="cite">(Official guide: <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/">Debug Running Pods</a>.)</span>
+  </div>
+
+  <p>One distinction that trips people up: <strong><code>logs</code> is your app talking; <code>describe</code> is
+  Kubernetes talking.</strong> A Pod stuck in <code>Pending</code> has no running container yet — there are no logs
+  to read! Its story lives in <code>describe</code> → Events.</p>
+
+  <h2><span class="num">2</span>Labels: how everything finds everything</h2>
+  <p>Here's the question Lesson 1 left open: Pods are disposable and constantly replaced — so how does a Service
+  keep track of them? The answer is embarrassingly simple: <strong>labels</strong>. Pods carry key/value tags
+  (<code>app: web</code>), and the Service holds a <strong>selector</strong> — a label query. Anything matching the
+  query, right now, receives traffic. No registration, no hardcoded IPs.
+  <span class="cite">(<a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/">Concepts → Labels and Selectors</a>)</span></p>
+
+  <div class="trace">
+    <div class="trow">
+      <div class="tbox t-svc">Service <small>web</small></div>
+      <div class="tarrow">→ selector:</div>
+      <div class="tbox t-sel">app=web</div>
+    </div>
+    <div class="trow">
+      <div class="tarrow" style="margin-left:24px">matches ↴</div>
+    </div>
+    <div class="trow" style="margin-left:24px">
+      <div class="tbox t-pod">web-7d4f ✓</div>
+      <div class="tbox t-pod">web-9k2x ✓</div>
+      <div class="tbox t-pod">web-p8sm ✓</div>
+    </div>
+    <div class="cap">The matched Pods' IPs form the Service's <strong>Endpoints</strong> — its live routing list, recomputed continuously.</div>
+  </div>
+
+  <p>This gives you a tracing superpower. <code>kubectl describe service web</code> shows the
+  <code>Selector</code> and the <code>Endpoints</code> (the Pod IPs currently matched). You can replay the match
+  yourself with <code>kubectl get pods -l app=web</code>.</p>
+
+  <div class="callout warn">
+    <div class="t">The classic incident</div>
+    Service exists ✓, Pods are Running ✓, but nothing responds — and <code>describe service</code> shows
+    <code>Endpoints: &lt;none&gt;</code>. Translation: <strong>the selector matches zero Pods</strong> (typo'd label,
+    wrong namespace, or Pods not Ready). You just learned to diagnose one of the most common Kubernetes outages
+    from two read-only commands.
+  </div>
+
+  <h2><span class="num">3</span>Hands-on: read everything</h2>
+  <p>Open the free <a href="https://killercoda.com/playgrounds/scenario/kubernetes">Killercoda Kubernetes playground</a>
+  (in-browser cluster, zero setup). First, create something to look at:</p>
+
+<pre><span class="c"># setup: a Deployment (3 Pods) and a Service pointing at them</span>
+kubectl create deployment web --image=nginx:1.27 --replicas=3
+kubectl expose deployment web --port=80</pre>
+
+  <p>Now the actual exercise — <strong>read</strong> your way through every layer:</p>
+
+<pre><span class="c"># 1. What exists?</span>
+kubectl get deployments,pods -o wide
+
+<span class="c"># 2. Pick one Pod. What's its full story? (read the Events at the bottom!)</span>
+kubectl describe pod <span class="y">&lt;pod-name&gt;</span>
+
+<span class="c"># 3. What is nginx saying?</span>
+kubectl logs <span class="y">&lt;pod-name&gt;</span>
+
+<span class="c"># 4. How does the Service find the Pods? Note Selector + Endpoints (3 IPs)</span>
+kubectl describe service web
+
+<span class="c"># 5. Replay the Service's label query yourself — same 3 Pods</span>
+kubectl get pods -l app=web
+
+<span class="c"># 6. Trigger reconciliation (Lesson 1!) and watch the cluster narrate it</span>
+kubectl delete pod <span class="y">&lt;pod-name&gt;</span>
+kubectl get events --sort-by=.lastTimestamp | tail -8</pre>
+
+  <p>In step 6, read the event stream: <em>Killing → SuccessfulCreate → Scheduled → Pulled → Started</em>.
+  That's the reconciliation loop from Lesson 1, but now you're watching it happen in the cluster's own words.</p>
+
+  <p><strong>Extra credit (mind-bender):</strong> relabel one Pod with
+  <code>kubectl label pod &lt;name&gt; app=oops --overwrite</code>, then run steps 4–5 again. Two things happen:
+  the Pod silently drops out of the Service's Endpoints, <em>and</em> the ReplicaSet — which counts Pods by that
+  same label — sees only 2 matches and creates a 4th Pod. Labels aren't decoration; they <strong>are</strong> the structure.</p>
+
+  <div class="callout">
+    <div class="t">At work</div>
+    Every command above except <code>create</code>/<code>expose</code>/<code>delete</code>/<code>label</code> is
+    read-only. If you have <code>kubectl</code> access to your work cluster, try
+    <code>kubectl get deployments</code>, pick a real one, and <code>describe</code> your way down to its Pods and
+    Service. Ten minutes of that teaches more than any tutorial.
+  </div>
+
+  <h2><span class="num">4</span>Check yourself</h2>
+  <div class="quiz" id="quiz">
+    <h4>Quick check (3 questions)</h4>
+
+    <div class="q">1. A Pod has been stuck in <code>Pending</code> for five minutes. Where do you look first?</div>
+    <button class="opt" data-correct="false"><code>kubectl logs</code> — the app will say what's wrong.</button>
+    <button class="opt" data-correct="true"><code>kubectl describe pod</code> — the Events section says why it can't start.</button>
+    <button class="opt" data-correct="false">Restart the node it's scheduled on.</button>
+    <button class="opt" data-correct="false">Delete the Pod so the controller makes a fresh one.</button>
+    <div class="fb"></div>
+
+    <div class="q">2. Pods are Running, the Service exists, but <code>describe service</code> shows <code>Endpoints: &lt;none&gt;</code>. Most likely cause?</div>
+    <button class="opt" data-correct="false">Cluster DNS is down.</button>
+    <button class="opt" data-correct="false">kubectl doesn't have permission to list the endpoints.</button>
+    <button class="opt" data-correct="false">The container image is missing a web server.</button>
+    <button class="opt" data-correct="true">The Service's label selector matches zero Pods.</button>
+    <div class="fb"></div>
+
+    <div class="q">3. What's the essential difference between <code>logs</code> and <code>describe</code>?</div>
+    <button class="opt" data-correct="true"><code>logs</code> is your app talking; <code>describe</code> is Kubernetes talking about the object.</button>
+    <button class="opt" data-correct="false"><code>describe</code> is just <code>logs</code> with more detail.</button>
+    <button class="opt" data-correct="false"><code>logs</code> works on any object; <code>describe</code> only on Pods.</button>
+    <button class="opt" data-correct="false">They're aliases — both read the container's output.</button>
+    <div class="fb"></div>
+
+    <div class="score" id="score"></div>
+  </div>
+
+  <div class="ask">
+    💬 <strong>Stuck or curious?</strong> Ask your teacher anything — "what does CrashLoopBackOff actually mean?",
+    "what's a readiness probe?", "show me get -o yaml output explained". Questions are how the model deepens.
+  </div>
+
+  <h2><span class="num">5</span>Go to the source</h2>
+  <p><strong>Primary source (~15 min):</strong> the official
+  <a href="https://kubernetes.io/docs/tasks/debug/debug-application/">Troubleshooting Applications</a> guide.
+  It walks the exact diagnostic path you just practiced — Pending Pods, crashed containers, Services with no
+  endpoints — in the project's own words. Keep the
+  <a href="https://kubernetes.io/docs/reference/kubectl/quick-reference/">kubectl Quick Reference</a> bookmarked
+  for command syntax.</p>
+
+  <div class="nextbox">
+    <h3>Next lesson → Making a safe change</h3>
+    <p>You can now <em>read</em> a cluster. Next you'll <em>change</em> one without fear: how rolling updates
+    actually work (new ReplicaSet, gradual shift), <code>rollout status</code>, and the undo button —
+    <code>rollout undo</code>.</p>
+    <p><a href="0003-safe-changes-rollouts-rollbacks.html">Open Lesson 3 — Safe Changes: Rollouts &amp; Rollbacks →</a></p>
+  </div>
+
+  <div class="footlinks">
+    📑 Reference: <a href="../reference/0001-glossary.html">Kubernetes Glossary</a> &nbsp;·&nbsp;
+    🏠 <a href="../index.html">Índice del curso</a> &nbsp;·&nbsp;
+    📚 <a href="https://github.com/frandsr/kubernetes-learning/blob/main/RESOURCES.md">All resources</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var quiz = document.getElementById('quiz');
+  var groups = [];
+  quiz.querySelectorAll('.q').forEach(function(q){
+    var opts=[], n=q.nextElementSibling;
+    while(n && n.classList.contains('opt')){ opts.push(n); n=n.nextElementSibling; }
+    groups.push({opts:opts, fb:n, answered:false});
+  });
+  var total=groups.length, correct=0, done=0;
+  groups.forEach(function(g){
+    g.opts.forEach(function(opt){
+      opt.addEventListener('click', function(){
+        if(g.answered) return; g.answered=true; done++;
+        var isRight = opt.dataset.correct==='true';
+        if(isRight) correct++;
+        g.opts.forEach(function(o){
+          o.disabled=true;
+          if(o.dataset.correct==='true') o.classList.add('correct');
+        });
+        if(!isRight) opt.classList.add('wrong');
+        g.fb.classList.add('show', isRight?'ok':'no');
+        g.fb.textContent = isRight
+          ? '✓ Right. Evidence first: describe → Events, then logs, then everything else.'
+          : '✗ Look at the highlighted answer. Remember: describe/Events is Kubernetes explaining itself; logs is your app; selectors are the glue.';
+        if(done===total){
+          var s=document.getElementById('score');
+          s.classList.add('show');
+          s.textContent='Score: '+correct+'/'+total+(correct===total
+            ? ' — you can read a cluster. On to Lesson 3.'
+            : ' — review the misses (they map to sections 1 and 2), or ask your teacher.');
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

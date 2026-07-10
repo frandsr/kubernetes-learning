@@ -119,6 +119,22 @@
   </div>
 
   <div class="section">
+    <h2>Observability &amp; change</h2>
+    <div class="term">
+      <h3><span class="k">Event</span></h3>
+      <p>A timestamped record the control plane writes when something happens to an object — scheduled, image pulled, probe failed. Shown at the bottom of <code>kubectl describe</code>. The first place to look when asking "why?".</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">Endpoints</span></h3>
+      <p>The live list of Pod IPs a Service currently routes to, recomputed as Pods matching the selector come and go. <code>Endpoints: &lt;none&gt;</code> means the selector matches zero ready Pods — a classic outage signature.</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">Rollout</span> / <span class="k">revision</span></h3>
+      <p>The gradual Pod replacement after a Deployment template change: a new ReplicaSet scales up while the old scales down. Each change is a numbered revision; old ReplicaSets are kept at 0 replicas as the undo history for <code>kubectl rollout undo</code>.</p>
+    </div>
+  </div>
+
+  <div class="section">
     <h2>Tools</h2>
     <div class="term">
       <h3><span class="k">kubectl</span></h3>
@@ -131,7 +147,7 @@
   </div>
 
   <p class="foot">
-    Glossary v1 · created 2026-06-10 · grounded in the
+    Glossary v2 · updated 2026-07-09 · grounded in the
     <a href="https://kubernetes.io/docs/reference/glossary/">official Kubernetes glossary</a>.
     Terms will be added as lessons introduce them. Ask your teacher to clarify any entry.
     <br><a href="../index.html">← Índice del curso</a> · <a href="../lessons/0001-the-reconciliation-model.html">Lesson 1 — Why Kubernetes Self-Heals</a>

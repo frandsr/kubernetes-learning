@@ -54,10 +54,20 @@
     <div class="ti">Por qué Kubernetes se auto-repara <span class="badge">~8 min</span></div>
     <p class="de">El bucle de reconciliación: estado deseado vs. real, controladores, y por qué un Pod borrado vuelve. La idea que hace que todos los comandos cobren sentido.</p>
   </a>
+  <a class="card" href="lessons/0002-reading-a-live-cluster.html">
+    <div class="n">Lección 02 · Observación</div>
+    <div class="ti">Leer un clúster en vivo <span class="badge">~10 min</span></div>
+    <p class="de">Los cuatro verbos de solo lectura (get / describe / logs / events), y cómo un Service encuentra a sus Pods por labels. Con práctica en Killercoda.</p>
+  </a>
+  <a class="card" href="lessons/0003-safe-changes-rollouts-rollbacks.html">
+    <div class="n">Lección 03 · Cambios</div>
+    <div class="ti">Cambios seguros: rollouts y rollbacks <span class="badge">~10 min</span></div>
+    <p class="de">Cómo funciona un rolling update por dentro (ReplicaSets), el ritual <em>set image → rollout status → undo</em>, y romper un deploy a propósito para rescatarlo.</p>
+  </a>
   <a class="card soon" href="#">
-    <div class="n">Lección 02 · Próximamente</div>
-    <div class="ti">Leer un clúster en vivo</div>
-    <p class="de">get / describe / logs, y seguir una petición desde un Service hasta un Pod usando labels.</p>
+    <div class="n">Lección 04 · Próximamente</div>
+    <div class="ti">Config y Secrets</div>
+    <p class="de">Inyectar configuración y credenciales sin rebuildear la imagen: ConfigMaps, Secrets, y por qué cambiar config también es un rollout.</p>
   </a>
 
   <h2>Referencias</h2>

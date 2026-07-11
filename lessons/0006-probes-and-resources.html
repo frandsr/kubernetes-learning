@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☸️</text></svg>">
+<title>Lesson 6 — Probes &amp; Resources: Teaching Kubernetes What "Healthy" Means</title>
+<style>
+  :root{
+    --ink:#16202e; --muted:#5b6472; --line:#e4e8ef; --bg:#fbfcfe; --card:#ffffff;
+    --accent:#2b6cb0; --accent-soft:#ebf3fb; --good:#1f8a4c; --good-soft:#e8f6ee;
+    --bad:#c0392b; --bad-soft:#fdecea; --code:#0b3b66; --warn:#b9770e;
+  }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    color:var(--ink); background:var(--bg); margin:0; line-height:1.62; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px; margin:0 auto; padding:52px 28px 110px}
+  .eyebrow{font-size:.72rem; letter-spacing:.15em; text-transform:uppercase; color:var(--accent); font-weight:700}
+  h1{font-size:2.1rem; line-height:1.15; margin:.25em 0 .15em; letter-spacing:-.015em}
+  .deck{color:var(--muted); font-size:1.1rem; margin:0 0 8px}
+  .meta{color:var(--muted); font-size:.85rem; margin:18px 0 40px; padding-bottom:18px; border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink)}
+  h2{font-size:1.4rem; margin:46px 0 6px; letter-spacing:-.01em}
+  h2 .num{color:var(--accent); font-weight:800; margin-right:10px}
+  p{margin:.7em 0}
+  .lead{font-size:1.08rem}
+  code{background:var(--accent-soft); color:var(--code); padding:1px 6px; border-radius:5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.88em}
+  pre{background:#0f2034; color:#e7eef7; padding:18px 20px; border-radius:11px; overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86rem; line-height:1.5}
+  pre .c{color:#7f93ab}
+  pre .y{color:#9ad0ff}
+  pre .r{color:#ff9d8f}
+  .callout{background:var(--accent-soft); border-left:4px solid var(--accent); padding:14px 18px; border-radius:0 10px 10px 0; margin:22px 0}
+  .callout.warn{background:#fdf4e3; border-left-color:var(--warn)}
+  .callout.danger{background:var(--bad-soft); border-left-color:var(--bad)}
+  .callout .t{font-weight:700; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--accent)}
+  .callout.warn .t{color:var(--warn)}
+  .callout.danger .t{color:var(--bad)}
+
+  .probes{width:100%; border-collapse:collapse; margin:22px 0; font-size:.93rem; background:var(--card);
+    border:1px solid var(--line); border-radius:12px; overflow:hidden}
+  .probes th{background:var(--accent-soft); color:var(--code); text-align:left; padding:10px 14px; font-size:.78rem;
+    letter-spacing:.06em; text-transform:uppercase}
+  .probes td{padding:11px 14px; border-top:1px solid var(--line); vertical-align:top}
+  .probes td:first-child{font-weight:600; white-space:nowrap}
+
+  /* failure signatures */
+  .sig{background:var(--card); border:1px solid var(--line); border-radius:12px; margin:14px 0; padding:14px 18px}
+  .sig .s{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-weight:700; color:var(--bad); font-size:.92rem}
+  .sig p{margin:.35em 0 0; font-size:.93rem; color:#33404f}
+
+  /* quiz */
+  .quiz{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 22px 8px; margin:26px 0}
+  .quiz h4{margin:0 0 2px; font-size:1.02rem}
+  .quiz .q{font-weight:600; margin:18px 0 10px}
+  .opt{display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:10px;
+    padding:11px 14px; margin:8px 0; cursor:pointer; font-size:.95rem; transition:.12s; font-family:inherit; color:var(--ink)}
+  .opt:hover{border-color:var(--accent); background:var(--accent-soft)}
+  .opt.correct{border-color:var(--good); background:var(--good-soft)}
+  .opt.wrong{border-color:var(--bad); background:var(--bad-soft)}
+  .opt:disabled{cursor:default}
+  .fb{font-size:.9rem; padding:10px 14px; border-radius:9px; margin:6px 0 4px; display:none}
+  .fb.show{display:block}
+  .fb.ok{background:var(--good-soft); color:#14633a}
+  .fb.no{background:var(--bad-soft); color:#8e2c20}
+  .score{font-weight:700; margin-top:14px; color:var(--accent); display:none}
+  .score.show{display:block}
+
+  .cite{font-size:.82rem; color:var(--muted)}
+  a{color:var(--accent)}
+  .nextbox{background:linear-gradient(135deg,#1b3a5c,#2b6cb0); color:#fff; border-radius:14px; padding:24px 26px; margin:40px 0 0}
+  .nextbox h3{margin:0 0 6px; font-size:1.15rem}
+  .nextbox p{margin:.4em 0; color:#dce9f6}
+  .nextbox code{background:rgba(255,255,255,.16); color:#fff}
+  .ask{background:#fffaf0; border:1px dashed #e3c97a; border-radius:11px; padding:14px 18px; margin:30px 0; font-size:.95rem}
+  .footlinks{margin-top:40px; padding-top:18px; border-top:1px solid var(--line); font-size:.9rem}
+  .back{display:inline-block; margin-bottom:18px; font-size:.85rem; text-decoration:none; color:var(--muted)}
+  .back:hover{color:var(--accent)}
+  @media print{body{background:#fff} .quiz,.nextbox{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../index.html">← Índice del curso</a>
+  <div class="eyebrow">Lesson 06 · Reliability</div>
+  <h1>Probes &amp; Resources</h1>
+  <p class="deck">Teaching Kubernetes what "healthy" means for <em>your</em> app — and why Pods restart, get killed, or never start at all.</p>
+  <div class="meta">
+    <b>Mission link:</b> understand health probes &amp; resource limits (a stated success criterion) ·
+    <b>Time:</b> ~12 min + 10 min hands-on ·
+    <b>Win:</b> you'll read <code>CrashLoopBackOff</code>, <code>OOMKilled</code> and eternal <code>Pending</code>
+    like plain sentences.
+  </div>
+
+  <p class="lead">Out of the box, Kubernetes has a crude definition of healthy: <em>"the process hasn't exited."</em>
+  But real apps fail in subtler ways — deadlocked but running, alive but still warming up. And Lesson 3 left a
+  question hanging: rolling updates wait for new Pods to be <strong>Ready</strong>… ready according to <em>whom</em>?
+  You, it turns out. Probes are how you teach the kubelet your app's own definition of health.
+  <span class="cite">(<a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/">Tasks → Configure Liveness, Readiness and Startup Probes</a>)</span></p>
+
+  <h2><span class="num">1</span>Two probes, two very different consequences</h2>
+  <p>A probe is a periodic check (HTTP GET, TCP connect, or a command) that the kubelet runs against your container.
+  There are two main kinds, and confusing them causes real outages:</p>
+
+  <table class="probes">
+    <tr><th>Probe</th><th>Question</th><th>On failure</th></tr>
+    <tr><td>Liveness</td><td>"Is the app <strong>broken beyond recovery</strong> (deadlocked, wedged)?"</td><td>The container is <strong>restarted</strong>.</td></tr>
+    <tr><td>Readiness</td><td>"Can the app <strong>serve traffic right now</strong>?"</td><td>The Pod is <strong>removed from Service Endpoints</strong> — no restart, no traffic. Back when it passes again.</td></tr>
+  </table>
+
+  <p>Now three earlier ideas click together. <em>Ready</em> (Lesson 3's rolling-update gate) = passing its readiness
+  probe. <em>Endpoints</em> (Lesson 2's routing list) = only <em>ready</em> Pods. So a readiness probe is your app
+  saying "not yet" — during startup, during overload, during a lost DB connection — and the Service routing around
+  it automatically. That's most of what "self-healing traffic" means in practice.</p>
+
+  <div class="callout danger">
+    <div class="t">The classic self-inflicted outage</div>
+    Never make a <strong>liveness</strong> probe depend on something a restart won't fix — like your database being up.
+    If the DB blips, every Pod's liveness probe fails at once, Kubernetes <em>restarts your entire healthy fleet</em>,
+    and a 30-second DB hiccup becomes a 10-minute restart storm. The rule:
+    <strong>liveness = "would a restart fix it?"</strong> Dependency problems belong in <em>readiness</em>
+    (back off traffic, wait), never liveness.
+  </div>
+
+  <h2><span class="num">2</span>Requests &amp; limits: reserving vs capping</h2>
+  <p>The second half of "healthy" is resources. Each container can declare two numbers per resource
+  (CPU, memory), and they do different jobs:
+  <span class="cite">(<a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Concepts → Resource Management</a>)</span></p>
+
+  <ul>
+    <li><strong><code>requests</code> — a reservation for scheduling.</strong> "This container needs 256Mi + 0.25 CPU."
+      The scheduler only places the Pod on a node with that much unreserved capacity. It is <em>not</em> enforcement —
+      the app can use more.</li>
+    <li><strong><code>limits</code> — a hard ceiling at runtime.</strong> Exceed the CPU limit → you get
+      <strong>throttled</strong> (slower, but alive). Exceed the memory limit → the kernel
+      <strong>kills the container</strong> (<code>OOMKilled</code>). Memory is unforgiving; CPU is elastic.</li>
+  </ul>
+
+  <div class="callout">
+    <div class="t">Connecting it back</div>
+    Remember Lesson 2's stuck-<code>Pending</code> Pod? Now you know the most common cause: its
+    <code>requests</code> don't fit on any node. The Events section says so explicitly:
+    <code>FailedScheduling: 0/3 nodes are available: insufficient memory</code>. Desired state that
+    <em>can't</em> be reconciled just waits.
+  </div>
+
+  <h2><span class="num">3</span>The failure signatures, decoded</h2>
+  <p>With probes and resources understood, the scary Pod states become plain sentences:</p>
+
+  <div class="sig"><span class="s">CrashLoopBackOff</span>
+    <p>"The container keeps exiting shortly after starting, so I'm waiting longer between retries." Not a cause — a
+    symptom. Read <code>kubectl logs --previous</code> (the dead container's last words) and the Events. Common causes:
+    app crashes on boot, bad config (Lesson 4!), failing liveness probe.</p></div>
+  <div class="sig"><span class="s">OOMKilled (exit code 137)</span>
+    <p>"The container exceeded its memory limit and the kernel killed it." Fix: raise the limit or fix the leak.
+    Visible in <code>kubectl describe pod</code> under Last State.</p></div>
+  <div class="sig"><span class="s">Pending (forever)</span>
+    <p>"No node can satisfy this Pod's requests." Check Events for <code>FailedScheduling</code>. Fix: lower requests,
+    add nodes, or free capacity.</p></div>
+  <div class="sig"><span class="s">Running but 0/1 Ready</span>
+    <p>"The process is up, but the readiness probe is failing — receiving no traffic." Check what the probe actually
+    tests: <code>kubectl describe pod</code> shows the probe definition and its recent failures.</p></div>
+
+  <h2><span class="num">4</span>Hands-on: cause every failure yourself</h2>
+  <p>In the <a href="https://killercoda.com/playgrounds/scenario/kubernetes">Killercoda playground</a>, save this as
+  <code>probe-demo.yaml</code> — a container that is healthy for 30 seconds, then deliberately breaks
+  (it deletes its own health file):</p>
+
+<pre>apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-demo
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      args: ["/bin/sh", "-c", "touch /tmp/healthy; sleep 30; rm /tmp/healthy; sleep 600"]
+      livenessProbe:
+        exec: { command: ["cat", "/tmp/healthy"] }
+        initialDelaySeconds: 5
+        periodSeconds: 5</pre>
+
+<pre>kubectl apply -f probe-demo.yaml
+kubectl get pod probe-demo -w        <span class="c"># watch. after ~35s: RESTARTS 1, then 2, then...</span>
+<span class="c"># Ctrl+C, then read the cluster's narration of what you just saw:</span>
+kubectl describe pod probe-demo | tail -12
+<span class="r">Warning  Unhealthy  Liveness probe failed: cat: can't open '/tmp/healthy'</span>
+<span class="r">Normal   Killing    Container app failed liveness probe, will be restarted</span></pre>
+
+  <p>That's the reconciliation loop (Lesson 1) enforcing <em>your</em> definition of health. Now cause an OOMKill —
+  a container that tries to use more memory than its limit:</p>
+
+<pre>kubectl run oom-demo --image=polinux/stress --restart=Never \
+  --limits=memory=100Mi --requests=memory=50Mi \
+  -- stress --vm 1 --vm-bytes 250M --vm-hang 1
+kubectl get pod oom-demo -w           <span class="c"># OOMKilled appears within seconds</span>
+kubectl describe pod oom-demo | grep -A3 'Last State'
+<span class="r">  Reason: OOMKilled    Exit Code: 137</span></pre>
+
+  <p>Finally, the impossible request — watch it Pend forever and read why:</p>
+
+<pre>kubectl run greedy --image=nginx:1.27 --requests=memory=100Gi
+kubectl describe pod greedy | tail -4
+<span class="r">Warning  FailedScheduling  0/1 nodes are available: insufficient memory</span></pre>
+
+  <h2><span class="num">5</span>Check yourself</h2>
+  <div class="quiz" id="quiz">
+    <h4>Quick check (3 questions)</h4>
+
+    <div class="q">1. A Pod's readiness probe starts failing (the app lost its DB connection). What does Kubernetes do?</div>
+    <button class="opt" data-correct="false">Restarts the container until the probe passes.</button>
+    <button class="opt" data-correct="false">Deletes the Pod and schedules a replacement on another node.</button>
+    <button class="opt" data-correct="true">Removes the Pod from the Service's Endpoints — no traffic, no restart — until the probe passes again.</button>
+    <button class="opt" data-correct="false">Marks the whole Deployment as Failed and pauses rollouts.</button>
+    <div class="fb"></div>
+
+    <div class="q">2. Why is putting a database check in a <em>liveness</em> probe dangerous?</div>
+    <button class="opt" data-correct="true">A DB blip makes every Pod fail liveness at once → cluster-wide restart storm that a restart can't fix.</button>
+    <button class="opt" data-correct="false">Liveness probes can't make network calls, so it would always fail.</button>
+    <button class="opt" data-correct="false">It exposes the DB credentials in the probe definition.</button>
+    <button class="opt" data-correct="false">It's fine — that's exactly what liveness probes are for.</button>
+    <div class="fb"></div>
+
+    <div class="q">3. What's the difference between what <code>requests</code> and <code>limits</code> control?</div>
+    <button class="opt" data-correct="false">requests = minimum speed guaranteed; limits = maximum Pods per node.</button>
+    <button class="opt" data-correct="true">requests = reservation used for scheduling; limits = runtime ceiling (CPU throttled, memory OOMKilled).</button>
+    <button class="opt" data-correct="false">They're the same value expressed in different units.</button>
+    <button class="opt" data-correct="false">requests apply to CPU only; limits apply to memory only.</button>
+    <div class="fb"></div>
+
+    <div class="score" id="score"></div>
+  </div>
+
+  <div class="ask">
+    💬 <strong>Stuck or curious?</strong> Worthy follow-ups: "what's a startup probe and when do I need one?",
+    "how do I pick good requests numbers?" (usage data → <code>kubectl top</code>), "what is QoS class and why
+    does it decide who gets evicted first?".
+  </div>
+
+  <h2><span class="num">6</span>Go to the source</h2>
+  <p><strong>Primary source (~20 min):</strong> the official task guide
+  <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/">Configure
+  Liveness, Readiness and Startup Probes</a> — the liveness demo you ran comes straight from it, and it covers the
+  probe parameters (<code>initialDelaySeconds</code>, <code>failureThreshold</code>…) you'll tune at work. Pair it with
+  <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Resource Management for
+  Pods and Containers</a>.</p>
+
+  <div class="nextbox">
+    <h3>🏁 Checkpoint → you've completed the core arc</h3>
+    <p>Look back at the <a href="https://github.com/frandsr/kubernetes-learning/blob/main/MISSION.md" style="color:#fff">mission's
+    six success criteria</a>: the reconciliation model, reading a cluster, tracing a request, debugging from
+    events, safe rollouts, and config/probes/limits. You've now been taught all six — what remains is practice
+    on real infrastructure.</p>
+    <p>When you've done the hands-on for lessons 4–6, tell your teacher <strong>"checkpoint"</strong>: we'll test
+    the six criteria honestly, revisit the mission, and decide what's next — Helm, RBAC, StatefulSets, observability,
+    or a CKA-style track.</p>
+  </div>
+
+  <div class="footlinks">
+    📑 Reference: <a href="../reference/0001-glossary.html">Kubernetes Glossary</a> &nbsp;·&nbsp;
+    🏠 <a href="../index.html">Índice del curso</a> &nbsp;·&nbsp;
+    📚 <a href="https://github.com/frandsr/kubernetes-learning/blob/main/RESOURCES.md">All resources</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var quiz = document.getElementById('quiz');
+  var groups = [];
+  quiz.querySelectorAll('.q').forEach(function(q){
+    var opts=[], n=q.nextElementSibling;
+    while(n && n.classList.contains('opt')){ opts.push(n); n=n.nextElementSibling; }
+    groups.push({opts:opts, fb:n, answered:false});
+  });
+  var total=groups.length, correct=0, done=0;
+  groups.forEach(function(g){
+    g.opts.forEach(function(opt){
+      opt.addEventListener('click', function(){
+        if(g.answered) return; g.answered=true; done++;
+        var isRight = opt.dataset.correct==='true';
+        if(isRight) correct++;
+        g.opts.forEach(function(o){
+          o.disabled=true;
+          if(o.dataset.correct==='true') o.classList.add('correct');
+        });
+        if(!isRight) opt.classList.add('wrong');
+        g.fb.classList.add('show', isRight?'ok':'no');
+        g.fb.textContent = isRight
+          ? '✓ Right — liveness restarts, readiness reroutes, requests schedule, limits enforce.'
+          : '✗ Check the highlighted answer — the probe table in section 1 and the requests/limits contrast in section 2 are the keys.';
+        if(done===total){
+          var s=document.getElementById('score');
+          s.classList.add('show');
+          s.textContent='Score: '+correct+'/'+total+(correct===total
+            ? ' — core arc complete! Do the hands-on, then tell your teacher "checkpoint".'
+            : ' — review sections 1–2, or bring the misses to your teacher.');
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

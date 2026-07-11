@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☸️</text></svg>">
+<title>Lesson 5 — Networking: From the Outside World to Your Pod</title>
+<style>
+  :root{
+    --ink:#16202e; --muted:#5b6472; --line:#e4e8ef; --bg:#fbfcfe; --card:#ffffff;
+    --accent:#2b6cb0; --accent-soft:#ebf3fb; --good:#1f8a4c; --good-soft:#e8f6ee;
+    --bad:#c0392b; --bad-soft:#fdecea; --code:#0b3b66; --warn:#b9770e;
+  }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    color:var(--ink); background:var(--bg); margin:0; line-height:1.62; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px; margin:0 auto; padding:52px 28px 110px}
+  .eyebrow{font-size:.72rem; letter-spacing:.15em; text-transform:uppercase; color:var(--accent); font-weight:700}
+  h1{font-size:2.1rem; line-height:1.15; margin:.25em 0 .15em; letter-spacing:-.015em}
+  .deck{color:var(--muted); font-size:1.1rem; margin:0 0 8px}
+  .meta{color:var(--muted); font-size:.85rem; margin:18px 0 40px; padding-bottom:18px; border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink)}
+  h2{font-size:1.4rem; margin:46px 0 6px; letter-spacing:-.01em}
+  h2 .num{color:var(--accent); font-weight:800; margin-right:10px}
+  p{margin:.7em 0}
+  .lead{font-size:1.08rem}
+  code{background:var(--accent-soft); color:var(--code); padding:1px 6px; border-radius:5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.88em}
+  pre{background:#0f2034; color:#e7eef7; padding:18px 20px; border-radius:11px; overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86rem; line-height:1.5}
+  pre .c{color:#7f93ab}
+  pre .y{color:#9ad0ff}
+  .callout{background:var(--accent-soft); border-left:4px solid var(--accent); padding:14px 18px; border-radius:0 10px 10px 0; margin:22px 0}
+  .callout.warn{background:#fdf4e3; border-left-color:var(--warn)}
+  .callout .t{font-weight:700; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--accent)}
+  .callout.warn .t{color:var(--warn)}
+
+  .types{width:100%; border-collapse:collapse; margin:22px 0; font-size:.93rem; background:var(--card);
+    border:1px solid var(--line); border-radius:12px; overflow:hidden}
+  .types th{background:var(--accent-soft); color:var(--code); text-align:left; padding:10px 14px; font-size:.78rem;
+    letter-spacing:.06em; text-transform:uppercase}
+  .types td{padding:11px 14px; border-top:1px solid var(--line); vertical-align:top}
+  .types td:first-child{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.84rem; color:var(--code); white-space:nowrap}
+
+  /* request path diagram */
+  .path{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 18px; margin:26px 0}
+  .hop{display:flex; align-items:center; gap:12px; margin:8px 0}
+  .hop .hbox{padding:10px 14px; border-radius:9px; font-weight:600; font-size:.88rem; flex:1}
+  .h-inet{background:#f1f3f6; color:var(--muted); border:1px solid var(--line)}
+  .h-lb{background:#fdf4e3; color:var(--warn); border:1px solid #ecd9a8}
+  .h-ing{background:#f3f0fb; color:#5b4a8a; border:1px solid #ddd3f3}
+  .h-svc{background:#eef5fc; color:var(--accent); border:1px solid #cfe3f7}
+  .h-pod{background:#eafaf1; color:var(--good); border:1px solid #c6ebd5}
+  .hop .harr{color:var(--muted); font-size:1.1rem}
+  .hop small{display:block; font-weight:400; color:var(--muted); font-size:.78rem}
+  .path .cap{color:var(--muted); font-size:.82rem; text-align:center; margin-top:10px}
+
+  /* quiz */
+  .quiz{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 22px 8px; margin:26px 0}
+  .quiz h4{margin:0 0 2px; font-size:1.02rem}
+  .quiz .q{font-weight:600; margin:18px 0 10px}
+  .opt{display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:10px;
+    padding:11px 14px; margin:8px 0; cursor:pointer; font-size:.95rem; transition:.12s; font-family:inherit; color:var(--ink)}
+  .opt:hover{border-color:var(--accent); background:var(--accent-soft)}
+  .opt.correct{border-color:var(--good); background:var(--good-soft)}
+  .opt.wrong{border-color:var(--bad); background:var(--bad-soft)}
+  .opt:disabled{cursor:default}
+  .fb{font-size:.9rem; padding:10px 14px; border-radius:9px; margin:6px 0 4px; display:none}
+  .fb.show{display:block}
+  .fb.ok{background:var(--good-soft); color:#14633a}
+  .fb.no{background:var(--bad-soft); color:#8e2c20}
+  .score{font-weight:700; margin-top:14px; color:var(--accent); display:none}
+  .score.show{display:block}
+
+  .cite{font-size:.82rem; color:var(--muted)}
+  a{color:var(--accent)}
+  .nextbox{background:linear-gradient(135deg,#1b3a5c,#2b6cb0); color:#fff; border-radius:14px; padding:24px 26px; margin:40px 0 0}
+  .nextbox h3{margin:0 0 6px; font-size:1.15rem}
+  .nextbox p{margin:.4em 0; color:#dce9f6}
+  .nextbox a{color:#fff; font-weight:700}
+  .nextbox code{background:rgba(255,255,255,.16); color:#fff}
+  .ask{background:#fffaf0; border:1px dashed #e3c97a; border-radius:11px; padding:14px 18px; margin:30px 0; font-size:.95rem}
+  .footlinks{margin-top:40px; padding-top:18px; border-top:1px solid var(--line); font-size:.9rem}
+  .back{display:inline-block; margin-bottom:18px; font-size:.85rem; text-decoration:none; color:var(--muted)}
+  .back:hover{color:var(--accent)}
+  @media print{body{background:#fff} .quiz,.nextbox{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../index.html">← Índice del curso</a>
+  <div class="eyebrow">Lesson 05 · Networking</div>
+  <h1>From the Outside World to Your Pod</h1>
+  <p class="deck">Service types, cluster DNS, and Ingress — the complete path of a request, hop by hop.</p>
+  <div class="meta">
+    <b>Mission link:</b> trace a request from outside the cluster down to a container (a stated success criterion!) ·
+    <b>Time:</b> ~12 min + 10 min hands-on ·
+    <b>Win:</b> you'll follow <code>https://app.example.com/api</code> through every hop — and know what to
+    <code>describe</code> when any hop fails.
+  </div>
+
+  <p class="lead">You already know the last hop: a <strong>Service</strong> selects Pods by label and load-balances
+  across its <strong>Endpoints</strong> (<a href="0002-reading-a-live-cluster.html">Lesson 2</a>). This lesson zooms
+  out and answers two questions: how do Pods find <em>each other</em>, and how does traffic from the Internet get
+  <em>in</em>?</p>
+
+  <h2><span class="num">1</span>Pods find each other by name: cluster DNS</h2>
+  <p>Every Service automatically gets a DNS name. Inside the cluster, your frontend doesn't need any IP — it just
+  calls <code>http://backend</code>, and cluster DNS resolves it to the backend Service, which balances across its
+  Pods. Cross-namespace, the name grows: <code>backend.payments</code> (service.namespace), and fully:
+  <code>backend.payments.svc.cluster.local</code>.
+  <span class="cite">(<a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/">Concepts → DNS for Services and Pods</a>)</span></p>
+
+  <div class="callout">
+    <div class="t">Why this matters at work</div>
+    When you read your team's app config and see <code>DB_HOST=postgres</code> or
+    <code>API_URL=http://users-api.platform</code> — that's cluster DNS. Service names <strong>are</strong> the
+    service discovery mechanism. No registry, no hardcoded IPs; it composes directly with the ConfigMaps you
+    learned in <a href="0004-config-and-secrets.html">Lesson 4</a>.
+  </div>
+
+  <h2><span class="num">2</span>The three Service types: three doors</h2>
+  <p>A Service always load-balances to Pods. The <code>type</code> decides who can reach it:
+  <span class="cite">(<a href="https://kubernetes.io/docs/concepts/services-networking/service/">Concepts → Service</a>)</span></p>
+
+  <table class="types">
+    <tr><th>Type</th><th>Reachable from</th><th>Use it for</th></tr>
+    <tr><td>ClusterIP</td><td><strong>Inside the cluster only</strong> (the default). Gets a virtual IP + DNS name.</td><td>~All internal services: APIs, databases, anything Pod-to-Pod.</td></tr>
+    <tr><td>NodePort</td><td>Outside, via <code>&lt;any-node-IP&gt;:3xxxx</code> — a high port opened on <em>every</em> node.</td><td>Quick demos, bare-metal edge cases. Rare in production.</td></tr>
+    <tr><td>LoadBalancer</td><td>Outside, via a cloud load balancer with its own external IP.</td><td>Exposing a service directly on cloud (EKS/GKE/AKS). One LB <em>per</em> service — which gets expensive…</td></tr>
+  </table>
+
+  <p>Notice each type <em>builds on</em> the previous: LoadBalancer is a cloud LB in front of a NodePort in front
+  of a ClusterIP. And notice the problem: 20 public microservices would mean 20 cloud load balancers. That's what
+  Ingress fixes.</p>
+
+  <h2><span class="num">3</span>Ingress: one front door, many services</h2>
+  <p>An <strong>Ingress</strong> is a set of HTTP routing rules — "requests for <code>app.example.com/api</code> go
+  to Service <code>api</code>; <code>/</code> goes to Service <code>frontend</code>" — all behind <em>one</em>
+  external entry point. The rules are just desired state; an <strong>Ingress controller</strong> (nginx, Traefik,
+  AWS ALB…) is the actual reverse proxy that reads them and does the routing. No controller installed → Ingress
+  objects do nothing. Sound familiar? It's the reconciliation model again.
+  <span class="cite">(<a href="https://kubernetes.io/docs/concepts/services-networking/ingress/">Concepts → Ingress</a>)</span></p>
+
+  <div class="path">
+    <div class="hop"><div class="hbox h-inet">🌍 Internet <small>user requests https://app.example.com/api/users</small></div></div>
+    <div class="hop"><span class="harr">↓</span><div class="hbox h-lb">Cloud load balancer <small>one per cluster, not per service — DNS for app.example.com points here</small></div></div>
+    <div class="hop"><span class="harr">↓</span><div class="hbox h-ing">Ingress controller <small>matches host + path against Ingress rules → picks Service "api"</small></div></div>
+    <div class="hop"><span class="harr">↓</span><div class="hbox h-svc">Service api (ClusterIP) <small>selector app=api → current Endpoints</small></div></div>
+    <div class="hop"><span class="harr">↓</span><div class="hbox h-pod">Pod api-7d4f… <small>your container finally sees the request</small></div></div>
+    <div class="cap">Every hop is an object you can <code>kubectl describe</code>. That's the whole debugging strategy.</div>
+  </div>
+
+  <div class="callout warn">
+    <div class="t">Debugging by hop</div>
+    "The site is down" becomes a checklist, top to bottom: does DNS resolve to the LB? →
+    <code>kubectl get ingress</code> (rules right? address assigned?) →
+    <code>kubectl describe service api</code> (Endpoints non-empty? — Lesson 2!) →
+    <code>kubectl get pods -l app=api</code> (Running and Ready?) → <code>kubectl logs</code>.
+    Most outages are at exactly one hop, and each hop has a read-only command.
+  </div>
+
+  <h2><span class="num">4</span>Hands-on: DNS and doors</h2>
+  <p>In the <a href="https://killercoda.com/playgrounds/scenario/kubernetes">Killercoda playground</a>
+  (it has no cloud LB or Ingress controller, so we'll practice the two hops you can — DNS and NodePort —
+  and read Ingress YAML):</p>
+
+<pre><span class="c"># 1. A "backend" and its (default, ClusterIP) Service</span>
+kubectl create deployment backend --image=nginx:1.27 --replicas=2
+kubectl expose deployment backend --port=80
+kubectl get service backend        <span class="c"># note: CLUSTER-IP exists, EXTERNAL-IP is &lt;none&gt;</span>
+
+<span class="c"># 2. Another Pod reaches it BY NAME — this is cluster DNS</span>
+kubectl run client --image=busybox:1.36 --restart=Never -- sleep 3600
+kubectl exec client -- wget -qO- http://backend | head -4
+<span class="y">&lt;!DOCTYPE html&gt; ...nginx welcome page</span>
+
+<span class="c"># 3. Same thing with the full DNS name</span>
+kubectl exec client -- wget -qO- http://backend.default.svc.cluster.local | head -4
+
+<span class="c"># 4. Open a door to the outside: NodePort</span>
+kubectl expose deployment backend --name=backend-np --port=80 --type=NodePort
+kubectl get service backend-np     <span class="c"># PORT(S) shows 80:3XXXX — that port is open on every node</span>
+curl -s localhost:<span class="y">3XXXX</span> | head -4   <span class="c"># from the node itself</span>
+
+<span class="c"># 5. The routing list behind it all (Lesson 2 reflex)</span>
+kubectl get endpoints backend</pre>
+
+  <p><strong>Then, read an Ingress</strong> (no controller here, but reading rules is the work skill). Save and
+  apply this, then run <code>kubectl describe ingress web-routes</code> and find both rules in the output:</p>
+
+<pre>apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web-routes
+spec:
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: backend, port: { number: 80 } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: frontend, port: { number: 80 } } }</pre>
+
+  <div class="callout">
+    <div class="t">At work</div>
+    Run <code>kubectl get ingress -A</code> on your work cluster and pick one your team owns. Trace it:
+    <code>describe ingress</code> → which Service? → <code>describe service</code> → Endpoints → Pods. Doing this
+    once on real infrastructure is the single highest-value exercise in this course.
+  </div>
+
+  <h2><span class="num">5</span>Check yourself</h2>
+  <div class="quiz" id="quiz">
+    <h4>Quick check (3 questions)</h4>
+
+    <div class="q">1. Your frontend Pod needs to call the <code>users</code> API (another Deployment in the same namespace). What does it use as the hostname?</div>
+    <button class="opt" data-correct="false">The users Pod's IP address, fetched at deploy time.</button>
+    <button class="opt" data-correct="true">The Service name — <code>http://users</code> — resolved by cluster DNS.</button>
+    <button class="opt" data-correct="false">The node's IP plus the container port.</button>
+    <button class="opt" data-correct="false">It can't; Pod-to-Pod traffic must go out through the Ingress.</button>
+    <div class="fb"></div>
+
+    <div class="q">2. Your team has 15 public HTTP microservices. Why Ingress instead of 15 LoadBalancer Services?</div>
+    <button class="opt" data-correct="false">LoadBalancer Services can't do HTTPS.</button>
+    <button class="opt" data-correct="true">One entry point + host/path routing rules, instead of paying for and managing 15 cloud load balancers.</button>
+    <button class="opt" data-correct="false">Ingress is faster because it skips the Service layer entirely.</button>
+    <button class="opt" data-correct="false">LoadBalancer Services only work on bare metal.</button>
+    <div class="fb"></div>
+
+    <div class="q">3. You apply a correct Ingress on a fresh cluster and nothing routes. Most likely reason?</div>
+    <button class="opt" data-correct="false">Ingress rules need up to 24h for DNS propagation.</button>
+    <button class="opt" data-correct="false">The YAML must also list the Pods, not just the Services.</button>
+    <button class="opt" data-correct="false">Ingress only works in the <code>default</code> namespace.</button>
+    <button class="opt" data-correct="true">No Ingress controller is installed — the rules are desired state with nothing reconciling them.</button>
+    <div class="fb"></div>
+
+    <div class="score" id="score"></div>
+  </div>
+
+  <div class="ask">
+    💬 <strong>Stuck or curious?</strong> Great follow-ups: "which Ingress controller does MY cluster use?"
+    (bring me the output of <code>kubectl get pods -A | grep -i -E 'ingress|traefik|nginx'</code>),
+    "what's a NetworkPolicy?", "how does TLS termination work at the Ingress?".
+  </div>
+
+  <h2><span class="num">6</span>Go to the source</h2>
+  <p><strong>Primary source (~20 min):</strong> the official
+  <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Service concept page</a> — the
+  type-by-type walkthrough will now read easily. Then the
+  <a href="https://kubernetes.io/docs/concepts/services-networking/ingress/">Ingress page</a> for rule syntax
+  (host, path, pathType) you'll see in your team's YAML.</p>
+
+  <div class="nextbox">
+    <h3>Next lesson → Probes &amp; resource limits</h3>
+    <p>One question has been dangling since Lesson 3: what exactly makes a Pod <em>"Ready"</em>? Time to answer it —
+    liveness and readiness probes, CPU/memory requests and limits, and the real reasons Pods restart, get
+    OOMKilled, or sit Pending forever.</p>
+    <p><a href="0006-probes-and-resources.html">Open Lesson 6 — Probes &amp; Resources →</a></p>
+  </div>
+
+  <div class="footlinks">
+    📑 Reference: <a href="../reference/0001-glossary.html">Kubernetes Glossary</a> &nbsp;·&nbsp;
+    🏠 <a href="../index.html">Índice del curso</a> &nbsp;·&nbsp;
+    📚 <a href="https://github.com/frandsr/kubernetes-learning/blob/main/RESOURCES.md">All resources</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var quiz = document.getElementById('quiz');
+  var groups = [];
+  quiz.querySelectorAll('.q').forEach(function(q){
+    var opts=[], n=q.nextElementSibling;
+    while(n && n.classList.contains('opt')){ opts.push(n); n=n.nextElementSibling; }
+    groups.push({opts:opts, fb:n, answered:false});
+  });
+  var total=groups.length, correct=0, done=0;
+  groups.forEach(function(g){
+    g.opts.forEach(function(opt){
+      opt.addEventListener('click', function(){
+        if(g.answered) return; g.answered=true; done++;
+        var isRight = opt.dataset.correct==='true';
+        if(isRight) correct++;
+        g.opts.forEach(function(o){
+          o.disabled=true;
+          if(o.dataset.correct==='true') o.classList.add('correct');
+        });
+        if(!isRight) opt.classList.add('wrong');
+        g.fb.classList.add('show', isRight?'ok':'no');
+        g.fb.textContent = isRight
+          ? '✓ Correct — you traced the path instead of guessing.'
+          : '✗ Check the highlighted answer. Remember: DNS names = Service names; Ingress = one door + rules; rules need a controller to mean anything.';
+        if(done===total){
+          var s=document.getElementById('score');
+          s.classList.add('show');
+          s.textContent='Score: '+correct+'/'+total+(correct===total
+            ? ' — you can trace a request end to end. One lesson to go.'
+            : ' — revisit the hop diagram in section 3, or ask your teacher.');
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

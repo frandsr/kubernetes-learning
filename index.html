@@ -64,10 +64,25 @@
     <div class="ti">Cambios seguros: rollouts y rollbacks <span class="badge">~10 min</span></div>
     <p class="de">Cómo funciona un rolling update por dentro (ReplicaSets), el ritual <em>set image → rollout status → undo</em>, y romper un deploy a propósito para rescatarlo.</p>
   </a>
+  <a class="card" href="lessons/0004-config-and-secrets.html">
+    <div class="n">Lección 04 · Configuración</div>
+    <div class="ti">Config y Secrets <span class="badge">~10 min</span></div>
+    <p class="de">Una imagen, muchos entornos: ConfigMaps y Secrets, por qué base64 no es cifrado, y el gotcha de que los Pods corriendo no ven los cambios de config.</p>
+  </a>
+  <a class="card" href="lessons/0005-networking-outside-to-pod.html">
+    <div class="n">Lección 05 · Networking</div>
+    <div class="ti">De Internet hasta tu Pod <span class="badge">~12 min</span></div>
+    <p class="de">Tipos de Service (ClusterIP / NodePort / LoadBalancer), DNS del clúster, Ingress, y cómo trazar una petición salto por salto para debuggear.</p>
+  </a>
+  <a class="card" href="lessons/0006-probes-and-resources.html">
+    <div class="n">Lección 06 · Confiabilidad</div>
+    <div class="ti">Probes y recursos <span class="badge">~12 min</span></div>
+    <p class="de">Liveness vs readiness, requests vs limits, y decodificar CrashLoopBackOff, OOMKilled y Pending eterno. Cierra el arco del curso.</p>
+  </a>
   <a class="card soon" href="#">
-    <div class="n">Lección 04 · Próximamente</div>
-    <div class="ti">Config y Secrets</div>
-    <p class="de">Inyectar configuración y credenciales sin rebuildear la imagen: ConfigMaps, Secrets, y por qué cambiar config también es un rollout.</p>
+    <div class="n">🏁 Checkpoint · Cuando termines la 06</div>
+    <div class="ti">Evaluación de la misión</div>
+    <p class="de">Repaso honesto de los seis criterios de éxito y decisión del próximo tramo: Helm, RBAC, StatefulSets, observabilidad o track CKA.</p>
   </a>
 
   <h2>Referencias</h2>

@@ -110,7 +110,15 @@
     </div>
     <div class="term">
       <h3><span class="k">Ingress</span></h3>
-      <p>HTTP(S) routing rules that send outside traffic to the right Service based on hostname/path.</p>
+      <p>HTTP(S) routing rules that send outside traffic to the right Service based on hostname/path — one front door for many Services. The rules only act if an <strong>Ingress controller</strong> (nginx, Traefik, ALB…) is installed to reconcile them.</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">ClusterIP</span> / <span class="k">NodePort</span> / <span class="k">LoadBalancer</span></h3>
+      <p>The three Service types — three doors. ClusterIP (default): reachable only inside the cluster. NodePort: opens a high port on every node. LoadBalancer: provisions a cloud load balancer with an external IP, one per Service.</p>
+    </div>
+    <div class="term">
+      <h3>Cluster DNS</h3>
+      <p>Every Service gets a DNS name: <code>backend</code> (same namespace), <code>backend.payments</code> (cross-namespace), <code>backend.payments.svc.cluster.local</code> (full). Service names <em>are</em> service discovery.</p>
     </div>
     <div class="term">
       <h3><span class="k">Volume</span> / <span class="k">PVC</span></h3>
@@ -135,6 +143,26 @@
   </div>
 
   <div class="section">
+    <h2>Health &amp; capacity</h2>
+    <div class="term">
+      <h3><span class="k">Liveness probe</span> / <span class="k">Readiness probe</span></h3>
+      <p>Periodic checks the kubelet runs against your container. Liveness failing → container <strong>restarted</strong> ("a restart would fix it"). Readiness failing → Pod <strong>removed from Service Endpoints</strong>, no restart ("no traffic right now"). "Ready" in rollouts = passing readiness.</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">requests</span> / <span class="k">limits</span></h3>
+      <p>Per-container resource numbers. <code>requests</code>: a reservation the scheduler uses to place the Pod. <code>limits</code>: a runtime ceiling — over the CPU limit you're throttled; over the memory limit you're OOMKilled.</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">CrashLoopBackOff</span></h3>
+      <p>"The container keeps exiting; I'm waiting longer between retries." A symptom, not a cause — read <code>kubectl logs --previous</code> and the Events to find the real reason.</p>
+    </div>
+    <div class="term">
+      <h3><span class="k">OOMKilled</span></h3>
+      <p>The kernel killed the container for exceeding its memory limit (exit code 137). Visible under <em>Last State</em> in <code>kubectl describe pod</code>.</p>
+    </div>
+  </div>
+
+  <div class="section">
     <h2>Tools</h2>
     <div class="term">
       <h3><span class="k">kubectl</span></h3>
@@ -147,7 +175,7 @@
   </div>
 
   <p class="foot">
-    Glossary v2 · updated 2026-07-09 · grounded in the
+    Glossary v3 · updated 2026-07-11 · grounded in the
     <a href="https://kubernetes.io/docs/reference/glossary/">official Kubernetes glossary</a>.
     Terms will be added as lessons introduce them. Ask your teacher to clarify any entry.
     <br><a href="../index.html">← Índice del curso</a> · <a href="../lessons/0001-the-reconciliation-model.html">Lesson 1 — Why Kubernetes Self-Heals</a>
